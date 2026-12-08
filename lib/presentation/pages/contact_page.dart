@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/shell/nav.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
@@ -474,6 +475,28 @@ class _Side extends StatelessWidget {
                 () => openExternal(profile.linkedInUrl),
               ),
               line(Icons.place_outlined, profile.location, null),
+              SizedBox(
+                height: 34,
+                child: Row(
+                  children: [
+                    Icon(Icons.schedule_outlined, size: 14.5, color: p.textMuted),
+                    const SizedBox(width: 6),
+                    RepaintBoundary(
+                      child: LiveClock(
+                        style: AppText.ui(
+                          size: 13.5,
+                          weight: FontWeight.w500,
+                          color: p.textMuted,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '  ·  my local time',
+                      style: AppText.ui(size: 12.5, color: p.textFaint),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -485,7 +508,7 @@ class _Side extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Dot(p.shipped, size: 7),
+                  Dot(p.shipped, size: 7, pulse: true),
                   const SizedBox(width: 9),
                   Text(
                     'Currently open to',

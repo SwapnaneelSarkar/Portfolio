@@ -1,25 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
 
-/// Scrollable, width-capped page content with the shared footer.
+/// Scrollable, width-capped page content with the shared footer. Each
+/// child enters with a short cascade; see [Reveal].
 class PageBody extends StatelessWidget {
   final List<Widget> children;
   final double maxWidth;
   final ScrollController? controller;
+  final bool stagger;
 
   const PageBody({
     super.key,
     required this.children,
     this.maxWidth = AppLayout.maxContentWidth,
     this.controller,
+    this.stagger = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final gutter = AppLayout.gutter(context);
     final mobile = AppLayout.isMobile(context);
+    final items = [
+      for (var i = 0; i < children.length; i++)
+        if (stagger)
+          Reveal(delay: Reveal.delayFor(i), child: children[i])
+        else
+          children[i],
+    ];
     return SingleChildScrollView(
       controller: controller,
       child: Align(
@@ -31,7 +42,7 @@ class PageBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ...children,
+                ...items,
                 SizedBox(height: mobile ? 48 : 72),
                 const PageFooter(),
               ],

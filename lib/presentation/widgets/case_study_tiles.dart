@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
 import 'package:portfolio/presentation/widgets/responsive_grid.dart';
@@ -35,10 +36,13 @@ class DocCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       semanticLabel: 'Case study: ${study.title}. ${study.subtitle}',
       onTap: () => context.go('/case-studies/${study.slug}'),
-      child: Column(
+      childBuilder: (context, s) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DocCover(study: study, height: 128),
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+            child: DocCover(study: study, height: 128, hovered: s.hovered),
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -100,7 +104,12 @@ class DocCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Icon(Icons.arrow_forward, size: 14, color: p.text),
+                      AnimatedSlide(
+                        duration: AppMotion.fast,
+                        curve: Curves.easeOutCubic,
+                        offset: Offset(s.hovered ? 0.3 : 0, 0),
+                        child: Icon(Icons.arrow_forward, size: 14, color: p.text),
+                      ),
                     ],
                   ),
                 ],
@@ -114,17 +123,20 @@ class DocCard extends StatelessWidget {
 }
 
 /// The "page" of a document thumbnail. Logos sit on paper in both themes,
-/// since most of them were made for white backgrounds.
+/// since most of them were made for white backgrounds. When [hovered] the
+/// logo eases forward a touch, like a cover being picked up.
 class DocCover extends StatelessWidget {
   final CaseStudyEntry study;
   final double height;
   final bool rounded;
+  final bool hovered;
 
   const DocCover({
     super.key,
     required this.study,
     required this.height,
     this.rounded = false,
+    this.hovered = false,
   });
 
   @override
@@ -156,22 +168,28 @@ class DocCover extends StatelessWidget {
       ),
     );
 
-    return Container(
+    return AnimatedContainer(
+      duration: AppMotion.base,
       height: height,
       decoration: BoxDecoration(
-        color: paper,
+        color: hovered && !p.isDark ? p.selected.withValues(alpha: 0.6) : paper,
         borderRadius: rounded ? BorderRadius.circular(10) : null,
         border: rounded
             ? Border.all(color: p.border)
             : Border(bottom: BorderSide(color: p.border)),
       ),
       alignment: Alignment.center,
-      child: Image.asset(
-        study.logoPath,
-        height: height * 0.46,
-        fit: BoxFit.contain,
-        semanticLabel: '${study.title} logo',
-        errorBuilder: (_, __, ___) => monogram,
+      child: AnimatedScale(
+        duration: AppMotion.slow,
+        curve: Curves.easeOutCubic,
+        scale: hovered ? 1.06 : 1,
+        child: Image.asset(
+          study.logoPath,
+          height: height * 0.46,
+          fit: BoxFit.contain,
+          semanticLabel: '${study.title} logo',
+          errorBuilder: (_, __, ___) => monogram,
+        ),
       ),
     );
   }

@@ -122,9 +122,11 @@ class _Board extends StatelessWidget {
     for (final project in projects) {
       years.putIfAbsent(project.period, () => []).add(project);
     }
+    final ordered = years.entries.toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
 
     final columns = [
-      for (final entry in years.entries)
+      for (final entry in ordered)
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
 
@@ -65,6 +67,10 @@ bool isProductRole(ExperienceEntry e) =>
 /// Career as a roadmap: one bar per role on a shared month axis, with a
 /// today marker. Product roles and engineering roles get different colours,
 /// so the move from building to product management reads at a glance.
+///
+/// The first time it scrolls into view the bars draw in left to right, one
+/// role after another, and the today line drops down the chart. Hovering a
+/// role dims the others.
 class CareerRoadmap extends StatelessWidget {
   final ValueChanged<int>? onSelect;
 
@@ -150,7 +156,7 @@ class _Legend extends StatelessWidget {
   }
 }
 
-class _Chart extends StatelessWidget {
+class _Chart extends StatefulWidget {
   final double width;
   final List<ExperienceEntry> roles;
   final List<RoleSpan> spans;
@@ -170,25 +176,83 @@ class _Chart extends StatelessWidget {
   });
 
   @override
+  State<_Chart> createState() => _ChartState();
+}
+
+class _ChartState extends State<_Chart> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+  Timer? _timer;
+  bool _reduce = false;
+  int? _hover;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduce = AppMotion.reduce(context);
+    if (_reduce) _controller.value = 1;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _start(bool initial) {
+    if (_reduce) {
+      _controller.value = 1;
+      return;
+    }
+    // On page load the panel itself is still fading in; let it land first.
+    _timer = Timer(Duration(milliseconds: initial ? 320 : 60), () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  /// Draw progress of row [i]'s bar: rows start one after another.
+  double _barT(int i) {
+    final start = 0.1 + i * 0.09;
+    return Interval(start, math.min(1, start + 0.5), curve: Curves.easeOutQuint)
+        .transform(_controller.value);
+  }
+
+  double get _axisT =>
+      const Interval(0, 0.3, curve: Curves.easeOut).transform(_controller.value);
+
+  double get _todayT => const Interval(0.05, 0.5, curve: Curves.easeOutCubic)
+      .transform(_controller.value);
+
+  void _setHover(int i, bool on) {
+    final next = on ? i : (_hover == i ? null : _hover);
+    if (next != _hover) setState(() => _hover = next);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final width = widget.width;
+    final roles = widget.roles;
     final narrow = width < 640;
     final labelWidth = narrow ? 0.0 : 220.0;
     const axisHeight = 34.0;
     final rowHeight = narrow ? 62.0 : 48.0;
     const pad = 16.0;
     final trackWidth = width - labelWidth - pad * 2;
-    final months = rangeEnd - rangeStart;
+    final months = widget.rangeEnd - widget.rangeStart;
 
     double x(DateTime d) {
       final days = DateUtils.getDaysInMonth(d.year, d.month);
-      final m = _monthIndex(d) - rangeStart + (d.day - 1) / days;
+      final m = _monthIndex(d) - widget.rangeStart + (d.day - 1) / days;
       return m / months * trackWidth;
     }
 
-    final todayX = x(now);
+    final todayX = x(widget.now);
     final ticks = <(double, String, bool)>[];
-    for (var i = rangeStart + 1; i < rangeEnd; i++) {
+    for (var i = widget.rangeStart + 1; i < widget.rangeEnd; i++) {
       final month = i % 12 + 1;
       final year = i ~/ 12;
       if (month % 3 != 1) continue;
@@ -203,82 +267,100 @@ class _Chart extends StatelessWidget {
 
     final height = axisHeight + rowHeight * roles.length + 10;
 
-    return SizedBox(
-      height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: pad + labelWidth,
-            top: 0,
-            width: trackWidth,
-            bottom: 0,
-            child: CustomPaint(
-              painter: _GridPainter(
-                ticks: [for (final t in ticks) (t.$1, t.$3)],
-                todayX: todayX,
-                line: p.border,
-                yearLine: p.borderStrong,
-                today: p.text,
-                top: axisHeight - 6,
-              ),
-            ),
-          ),
-          // Skip axis labels that would sit under the "Today" pill.
-          for (final t in ticks)
-            if (t.$1 + 40 < todayX - 24 || t.$1 > todayX + 24)
+    return OnVisible(
+      onVisible: _start,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => SizedBox(
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
               Positioned(
-                left: pad + labelWidth + t.$1 + 6,
-                top: 10,
-                child: Text(
-                  t.$2,
-                  style: AppText.mono(
-                    size: 11,
-                    weight: t.$3 ? FontWeight.w600 : FontWeight.w400,
-                    color: t.$3 ? p.textMuted : p.textFaint,
+                left: pad + labelWidth,
+                top: 0,
+                width: trackWidth,
+                bottom: 0,
+                child: CustomPaint(
+                  painter: _GridPainter(
+                    ticks: [for (final t in ticks) (t.$1, t.$3)],
+                    todayX: todayX,
+                    todayT: _todayT,
+                    line: p.border,
+                    yearLine: p.borderStrong,
+                    today: p.text,
+                    top: axisHeight - 6,
                   ),
                 ),
               ),
-          Positioned(
-            left: pad + labelWidth + todayX - 22,
-            top: 7,
-            child: Container(
-              width: 44,
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              decoration: BoxDecoration(
-                color: p.text,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                'Today',
-                textAlign: TextAlign.center,
-                style: AppText.ui(
-                  size: 10.5,
-                  weight: FontWeight.w600,
-                  color: p.surface,
-                  height: 1.3,
+              // Skip axis labels that would sit under the "Today" pill.
+              for (final t in ticks)
+                if (t.$1 + 40 < todayX - 24 || t.$1 > todayX + 24)
+                  Positioned(
+                    left: pad + labelWidth + t.$1 + 6,
+                    top: 10,
+                    child: Opacity(
+                      opacity: _axisT,
+                      child: Text(
+                        t.$2,
+                        style: AppText.mono(
+                          size: 11,
+                          weight: t.$3 ? FontWeight.w600 : FontWeight.w400,
+                          color: t.$3 ? p.textMuted : p.textFaint,
+                        ),
+                      ),
+                    ),
+                  ),
+              Positioned(
+                left: pad + labelWidth + todayX - 22,
+                top: 7,
+                child: Opacity(
+                  opacity: _todayT,
+                  child: Container(
+                    width: 44,
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    decoration: BoxDecoration(
+                      color: p.text,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'Today',
+                      textAlign: TextAlign.center,
+                      style: AppText.ui(
+                        size: 10.5,
+                        weight: FontWeight.w600,
+                        color: p.surface,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              for (var i = 0; i < roles.length; i++)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: axisHeight + rowHeight * i,
+                  height: rowHeight,
+                  child: _RoleRow(
+                    role: roles[i],
+                    span: widget.spans[i],
+                    narrow: narrow,
+                    pad: pad,
+                    labelWidth: labelWidth,
+                    trackWidth: trackWidth,
+                    x: x,
+                    t: _barT(i),
+                    dimmed: _hover != null && _hover != i,
+                    onHover: (on) => _setHover(i, on),
+                    onTap: widget.onSelect == null
+                        ? null
+                        : () => widget.onSelect!(i),
+                  ),
+                ),
+            ],
           ),
-          for (var i = 0; i < roles.length; i++)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: axisHeight + rowHeight * i,
-              height: rowHeight,
-              child: _RoleRow(
-                role: roles[i],
-                span: spans[i],
-                narrow: narrow,
-                pad: pad,
-                labelWidth: labelWidth,
-                trackWidth: trackWidth,
-                x: x,
-                onTap: onSelect == null ? null : () => onSelect!(i),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -292,6 +374,11 @@ class _RoleRow extends StatelessWidget {
   final double labelWidth;
   final double trackWidth;
   final double Function(DateTime) x;
+
+  /// 0 → 1 as the bar draws in.
+  final double t;
+  final bool dimmed;
+  final ValueChanged<bool> onHover;
   final VoidCallback? onTap;
 
   const _RoleRow({
@@ -302,6 +389,9 @@ class _RoleRow extends StatelessWidget {
     required this.labelWidth,
     required this.trackWidth,
     required this.x,
+    required this.t,
+    required this.dimmed,
+    required this.onHover,
     required this.onTap,
   });
 
@@ -310,8 +400,10 @@ class _RoleRow extends StatelessWidget {
     final p = context.palette;
     final color = isProductRole(role) ? p.accent : p.info;
     final left = x(span.start);
-    final right = x(span.end);
+    final fullRight = x(span.end);
+    final right = left + (fullRight - left) * t;
     const barHeight = 24.0;
+    final settled = ((t - 0.7) / 0.3).clamp(0.0, 1.0);
 
     final labelStyle = AppText.mono(
       size: 11,
@@ -323,85 +415,111 @@ class _RoleRow extends StatelessWidget {
       textDirection: TextDirection.ltr,
     )..layout())
         .width;
-    final labelInside = !narrow && right - left >= labelWidthPx + 18;
+    final labelInside = !narrow && fullRight - left >= labelWidthPx + 18;
 
-    final bar = Tooltip(
-      message: '${role.position} · ${role.company}\n'
-          '${role.period} · ${role.location}',
-      child: Container(
-        height: barHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: p.isDark ? 0.3 : 0.16),
-          border: Border.all(color: color.withValues(alpha: 0.75)),
-          borderRadius: BorderRadius.horizontal(
-            left: const Radius.circular(6),
-            right: Radius.circular(span.ongoing ? 2 : 6),
-          ),
-        ),
-        child: labelInside
-            ? Text(span.shortLabel, maxLines: 1, style: labelStyle)
-            : null,
-      ),
-    );
-
-    final track = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: left,
-          width: math.max(right - left, 6),
-          top: 0,
-          bottom: 0,
-          child: Center(child: bar),
-        ),
-        if (span.ongoing)
-          Positioned(
-            left: right + 3,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            child: CustomPaint(painter: _DotsPainter(color)),
-          ),
-        if (!labelInside && !narrow)
-          Positioned(
-            left: right + 8,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Text(
-                span.shortLabel,
-                style: labelStyle.copyWith(color: p.textFaint),
+    Widget bar(bool hovered) => Tooltip(
+          message: '${role.position} · ${role.company}\n'
+              '${role.period} · ${role.location}',
+          child: AnimatedContainer(
+            duration: AppMotion.fast,
+            height: barHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            alignment: Alignment.centerLeft,
+            clipBehavior: Clip.hardEdge,
+            decoration: BoxDecoration(
+              color: color.withValues(
+                alpha: hovered
+                    ? (p.isDark ? 0.5 : 0.3)
+                    : (p.isDark ? 0.3 : 0.16),
+              ),
+              border: Border.all(
+                color: color.withValues(alpha: hovered ? 1 : 0.75),
+              ),
+              borderRadius: BorderRadius.horizontal(
+                left: const Radius.circular(6),
+                right: Radius.circular(span.ongoing ? 2 : 6),
               ),
             ),
+            child: labelInside
+                ? Opacity(
+                    opacity: settled,
+                    child: Text(
+                      span.shortLabel,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
+                      style: labelStyle,
+                    ),
+                  )
+                : null,
           ),
-        if (span.milestone != null)
-          Positioned(
-            left: x(span.milestone!) - 6,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Tooltip(
-                message: 'Converted to full-time · '
-                    '${_monthNames[span.milestone!.month - 1]} '
-                    '${span.milestone!.year}',
-                child: Transform.rotate(
-                  angle: math.pi / 4,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: p.text,
-                      border: Border.all(color: p.surface, width: 2),
+        );
+
+    Widget track(bool hovered) => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: left,
+              width: math.max(right - left, 6),
+              top: 0,
+              bottom: 0,
+              child: Center(child: bar(hovered)),
+            ),
+            if (span.ongoing)
+              Positioned(
+                left: fullRight + 3,
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: Opacity(
+                  opacity: settled,
+                  child: CustomPaint(painter: _DotsPainter(color)),
+                ),
+              ),
+            if (!labelInside && !narrow)
+              Positioned(
+                left: fullRight + 8,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Opacity(
+                    opacity: settled,
+                    child: Text(
+                      span.shortLabel,
+                      style: labelStyle.copyWith(color: p.textFaint),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-      ],
-    );
+            if (span.milestone != null)
+              Positioned(
+                left: x(span.milestone!) - 6,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Tooltip(
+                    message: 'Converted to full-time · '
+                        '${_monthNames[span.milestone!.month - 1]} '
+                        '${span.milestone!.year}',
+                    child: Transform.scale(
+                      scale: Curves.easeOutBack.transform(settled),
+                      child: Transform.rotate(
+                        angle: math.pi / 4,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: p.text,
+                            border: Border.all(color: p.surface, width: 2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
 
     final title = Text(
       role.company,
@@ -409,63 +527,71 @@ class _RoleRow extends StatelessWidget {
       style: AppText.ui(size: 13.5, weight: FontWeight.w600, color: p.text),
     );
 
-    return Pressable(
-      onTap: onTap,
-      semanticLabel: '${role.position} at ${role.company}, ${role.period}',
-      builder: (context, s) => AnimatedContainer(
-        duration: const Duration(milliseconds: 100),
-        decoration: BoxDecoration(
-          color: s.hovered ? p.sunken.withValues(alpha: 0.7) : null,
-          border: focusOutline(context, s.focused),
-        ),
-        padding: EdgeInsets.symmetric(horizontal: pad),
-        child: narrow
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 8),
-                  Row(
+    return MouseRegion(
+      onEnter: (_) => onHover(true),
+      onExit: (_) => onHover(false),
+      child: Pressable(
+        onTap: onTap,
+        semanticLabel: '${role.position} at ${role.company}, ${role.period}',
+        builder: (context, s) => AnimatedContainer(
+          duration: const Duration(milliseconds: 100),
+          decoration: BoxDecoration(
+            color: s.hovered ? p.sunken.withValues(alpha: 0.7) : null,
+            border: focusOutline(context, s.focused),
+          ),
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          child: AnimatedOpacity(
+            duration: AppMotion.fast,
+            opacity: dimmed ? 0.4 : 1,
+            child: narrow
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(child: title),
-                      const SizedBox(width: 8),
-                      Text(
-                        span.shortLabel,
-                        style: AppText.mono(size: 11, color: p.textFaint),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(height: barHeight, child: track),
-                ],
-              )
-            : Row(
-                children: [
-                  SizedBox(
-                    width: labelWidth,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(height: 8),
+                      Row(
                         children: [
-                          title,
+                          Flexible(child: title),
+                          const SizedBox(width: 8),
                           Text(
-                            role.position,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.ui(
-                              size: 12,
-                              color: p.textMuted,
-                              height: 1.35,
-                            ),
+                            span.shortLabel,
+                            style: AppText.mono(size: 11, color: p.textFaint),
                           ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      SizedBox(height: barHeight, child: track(s.hovered)),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      SizedBox(
+                        width: labelWidth,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              title,
+                              Text(
+                                role.position,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.ui(
+                                  size: 12,
+                                  color: p.textMuted,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: trackWidth, child: track(s.hovered)),
+                    ],
                   ),
-                  SizedBox(width: trackWidth, child: track),
-                ],
-              ),
+          ),
+        ),
       ),
     );
   }
@@ -474,6 +600,9 @@ class _RoleRow extends StatelessWidget {
 class _GridPainter extends CustomPainter {
   final List<(double, bool)> ticks;
   final double todayX;
+
+  /// 0 → 1 as the today line drops down the chart.
+  final double todayT;
   final Color line;
   final Color yearLine;
   final Color today;
@@ -482,6 +611,7 @@ class _GridPainter extends CustomPainter {
   _GridPainter({
     required this.ticks,
     required this.todayX,
+    required this.todayT,
     required this.line,
     required this.yearLine,
     required this.today,
@@ -499,18 +629,23 @@ class _GridPainter extends CustomPainter {
           ..strokeWidth = 1,
       );
     }
-    canvas.drawLine(
-      Offset(todayX, 26),
-      Offset(todayX, size.height),
-      Paint()
-        ..color = today
-        ..strokeWidth = 1.5,
-    );
+    if (todayT > 0) {
+      canvas.drawLine(
+        Offset(todayX, 26),
+        Offset(todayX, 26 + (size.height - 26) * todayT),
+        Paint()
+          ..color = today
+          ..strokeWidth = 1.5,
+      );
+    }
   }
 
   @override
   bool shouldRepaint(_GridPainter old) =>
-      old.todayX != todayX || old.line != line || old.today != today;
+      old.todayX != todayX ||
+      old.todayT != todayT ||
+      old.line != line ||
+      old.today != today;
 }
 
 /// Dotted tail after an ongoing role: it hasn't ended.

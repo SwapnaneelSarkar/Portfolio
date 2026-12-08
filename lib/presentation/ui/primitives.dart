@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:portfolio/assets.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 
 class PressState {
   final bool hovered;
@@ -256,32 +257,112 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// A pulsing-free green dot: availability, not decoration.
-class Dot extends StatelessWidget {
+/// Availability dot. With [pulse] a soft ring breathes outward every few
+/// seconds; that is reserved for "available now" signals, never decoration.
+class Dot extends StatefulWidget {
   final Color color;
   final double size;
+  final bool pulse;
 
-  const Dot(this.color, {super.key, this.size = 8});
+  const Dot(this.color, {super.key, this.size = 8, this.pulse = false});
+
+  @override
+  State<Dot> createState() => _DotState();
+}
+
+class _DotState extends State<Dot> with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(Dot old) {
+    super.didUpdateWidget(old);
+    if (old.pulse != widget.pulse) _sync();
+  }
+
+  void _sync() {
+    if (widget.pulse && !AppMotion.reduce(context)) {
+      _controller ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 2600),
+      );
+      if (!_controller!.isAnimating) _controller!.repeat();
+    } else {
+      _controller?.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
+    final core = Container(
+      width: widget.size,
+      height: widget.size,
       decoration: BoxDecoration(
-        color: color,
+        color: widget.color,
         shape: BoxShape.circle,
         boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.35), spreadRadius: 2.5),
+          BoxShadow(
+            color: widget.color.withValues(alpha: 0.35),
+            spreadRadius: 2.5,
+          ),
         ],
+      ),
+    );
+    final controller = _controller;
+    if (controller == null || !widget.pulse || !controller.isAnimating) {
+      return core;
+    }
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            OverflowBox(
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: AnimatedBuilder(
+                animation: controller,
+                builder: (context, _) {
+                  final t = Curves.easeOut.transform(controller.value);
+                  final d = widget.size * (1 + 2.4 * t);
+                  return Container(
+                    width: d,
+                    height: d,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: widget.color.withValues(alpha: (1 - t) * 0.28),
+                    ),
+                  );
+                },
+              ),
+            ),
+            core,
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Bordered container. With [onTap] it becomes a card with hover and focus.
+/// Bordered container. With [onTap] it becomes a card that lifts on hover
+/// and shows a focus ring; [childBuilder] lets the contents react too.
 class Panel extends StatelessWidget {
-  final Widget child;
+  final Widget? child;
+  final Widget Function(BuildContext context, PressState state)? childBuilder;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -289,12 +370,13 @@ class Panel extends StatelessWidget {
 
   const Panel({
     super.key,
-    required this.child,
+    this.child,
+    this.childBuilder,
     this.padding = const EdgeInsets.all(20),
     this.onTap,
     this.semanticLabel,
     this.color,
-  });
+  }) : assert(child != null || childBuilder != null);
 
   @override
   Widget build(BuildContext context) {
@@ -307,24 +389,47 @@ class Panel extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: p.border),
         ),
-        child: child,
+        child: child ?? childBuilder!(context, const PressState()),
       );
     }
     return Pressable(
       onTap: onTap,
       semanticLabel: semanticLabel,
-      builder: (context, s) => AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: padding,
-        decoration: BoxDecoration(
-          color: s.hovered ? p.sunken : (color ?? p.surface),
-          borderRadius: BorderRadius.circular(10),
-          border: s.focused
-              ? Border.all(color: p.accent, width: 2)
-              : Border.all(color: s.hovered ? p.borderStrong : p.border),
-        ),
-        child: child,
-      ),
+      builder: (context, s) {
+        final lifted = s.hovered && !s.pressed;
+        return AnimatedContainer(
+          duration: AppMotion.fast,
+          curve: Curves.easeOutCubic,
+          padding: padding,
+          transform: Matrix4.translationValues(0, lifted ? -2 : 0, 0),
+          decoration: BoxDecoration(
+            color: color ?? p.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: s.focused
+                ? Border.all(color: p.accent, width: 2)
+                : Border.all(color: lifted ? p.borderStrong : p.border),
+            boxShadow: lifted
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: p.isDark ? 0.45 : 0.07,
+                      ),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: p.isDark ? 0.3 : 0.04,
+                      ),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : const [],
+          ),
+          child: childBuilder?.call(context, s) ?? child,
+        );
+      },
     );
   }
 }

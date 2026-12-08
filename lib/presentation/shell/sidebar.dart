@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/blocs/theme/theme_cubit.dart';
 import 'package:portfolio/presentation/shell/nav.dart';
@@ -153,7 +154,7 @@ class _WorkspaceHeaderState extends State<_WorkspaceHeader> {
                     ),
                   ),
                   Text(
-                    'Product Manager',
+                    PortfolioContent.profile.title,
                     style: AppText.ui(
                       size: 12,
                       color: p.textFaint,
@@ -260,7 +261,7 @@ class _NavTile extends StatelessWidget {
         builder: (context, s) => AnimatedContainer(
           duration: const Duration(milliseconds: 100),
           height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: active
                 ? p.selected
@@ -270,32 +271,61 @@ class _NavTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(7),
             border: focusOutline(context, s.focused),
           ),
-          child: Row(
+          child: Stack(
             children: [
-              Icon(
-                icon,
-                size: 15,
-                color: active ? p.text : p.textMuted,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.ui(
-                    size: 13.5,
-                    weight: active ? FontWeight.w600 : FontWeight.w500,
-                    color: active ? p.text : p.textMuted,
+              // "You are here" mark, grown in from the tile's edge.
+              Positioned(
+                left: 0,
+                top: 8,
+                bottom: 8,
+                child: AnimatedContainer(
+                  duration: AppMotion.base,
+                  curve: Curves.easeOutCubic,
+                  width: active ? 3 : 0,
+                  decoration: BoxDecoration(
+                    color: p.accent,
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(3),
+                    ),
                   ),
                 ),
               ),
-              if (count != null)
-                Text(
-                  '$count',
-                  style: AppText.mono(size: 11.5, color: p.textFaint),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    AnimatedSlide(
+                      duration: AppMotion.fast,
+                      curve: Curves.easeOutCubic,
+                      offset: Offset(s.hovered && !active ? 0.12 : 0, 0),
+                      child: Icon(
+                        icon,
+                        size: 15,
+                        color: active ? p.text : p.textMuted,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        label,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.ui(
+                          size: 13.5,
+                          weight: active ? FontWeight.w600 : FontWeight.w500,
+                          color: active || s.hovered ? p.text : p.textMuted,
+                        ),
+                      ),
+                    ),
+                    if (count != null)
+                      Text(
+                        '$count',
+                        style: AppText.mono(size: 11.5, color: p.textFaint),
+                      ),
+                    if (external)
+                      Icon(Icons.north_east, size: 13, color: p.textFaint),
+                  ],
                 ),
-              if (external)
-                Icon(Icons.north_east, size: 13, color: p.textFaint),
+              ),
             ],
           ),
         ),
@@ -321,7 +351,7 @@ class _AvailabilityCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Dot(p.shipped, size: 7),
+              Dot(p.shipped, size: 7, pulse: true),
               const SizedBox(width: 9),
               Text(
                 'Open to PM roles',
@@ -335,7 +365,7 @@ class _AvailabilityCard extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            'Supply chain · AI · SaaS',
+            'Hyderabad, India · Hybrid or remote',
             style: AppText.ui(size: 12, color: p.textMuted),
           ),
         ],

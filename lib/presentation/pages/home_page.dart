@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
 import 'package:portfolio/presentation/ui/page_body.dart';
@@ -123,12 +124,48 @@ class _Header extends StatelessWidget {
     final p = context.palette;
     final mobile = AppLayout.isMobile(context);
     const profile = PortfolioContent.profile;
+    final current = PortfolioContent.experiences.first;
+
+    // The three things a recruiter scans for before reading a word. On a
+    // phone the status gets its own line so no separator starts a line.
+    final status = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Dot(p.shipped, size: 7, pulse: true),
+        const SizedBox(width: 9),
+        Text(
+          'Open to PM roles',
+          style: AppText.ui(size: 13, weight: FontWeight.w600, color: p.text),
+        ),
+      ],
+    );
+    final role = '${current.position} at ${current.company}';
+    final facts = mobile
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              status,
+              const SizedBox(height: 6),
+              Text(
+                '$role · ${profile.location}',
+                style: AppText.ui(size: 13, color: p.textMuted, height: 1.45),
+              ),
+            ],
+          )
+        : Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [status, _Fact(role), _Fact(profile.location)],
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Avatar(size: mobile ? 56 : 68, radius: mobile ? 14 : 16),
         SizedBox(height: mobile ? 16 : 20),
+        facts,
+        const SizedBox(height: 12),
         Semantics(
           header: true,
           child: Text(
@@ -143,7 +180,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Product Manager. I turn ambiguous briefs into shipped products.',
+          'Technical Product Manager. I turn ambiguous briefs into shipped products.',
           style: AppText.ui(
             size: mobile ? 18 : 20,
             weight: FontWeight.w500,
@@ -180,6 +217,27 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// A fact in the hero's recruiter line, separated from the previous one by
+/// a middle dot.
+class _Fact extends StatelessWidget {
+  final String text;
+
+  const _Fact(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('·', style: AppText.ui(size: 13, color: p.textFaint)),
+        const SizedBox(width: 10),
+        Text(text, style: AppText.ui(size: 13, color: p.textMuted)),
       ],
     );
   }
@@ -293,8 +351,9 @@ class _Summary extends StatelessWidget {
                       const SizedBox(width: 12),
                       SizedBox(
                         width: 84,
-                        child: Text(
+                        child: CountUp(
                           metrics[i].value,
+                          delay: Duration(milliseconds: 420 + i * 110),
                           style: AppText.mono(
                             size: 14.5,
                             weight: FontWeight.w600,
@@ -320,7 +379,8 @@ class _Summary extends StatelessWidget {
   }
 }
 
-/// Right-hand properties panel, like an issue's sidebar.
+/// Right-hand panel, like an issue's sidebar: the recruiter facts in one
+/// column, in the order a screener asks for them.
 class _Properties extends StatelessWidget {
   const _Properties();
 
@@ -345,14 +405,14 @@ class _Properties extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          heading('Properties'),
+          heading('At a glance'),
           PropertyRow(
-            label: 'Status',
+            label: 'Availability',
             child: Row(
               children: [
-                Dot(p.shipped, size: 7),
+                Dot(p.shipped, size: 7, pulse: true),
                 const SizedBox(width: 9),
-                const Flexible(child: Text('Open to PM roles')),
+                const Flexible(child: Text('Open to PM roles · available now')),
               ],
             ),
           ),
@@ -364,9 +424,29 @@ class _Properties extends StatelessWidget {
             label: 'Work type',
             child: Text('Full-time · Hybrid or remote'),
           ),
-          PropertyRow(label: 'Role', child: Text(current.position)),
+          PropertyRow(label: 'Current role', child: Text(current.position)),
           PropertyRow(label: 'Company', child: Text(current.company)),
           PropertyRow(label: 'Location', child: Text(profile.location)),
+          PropertyRow(
+            label: 'Local time',
+            child: RepaintBoundary(
+              child: Row(
+                children: [
+                  LiveClock(
+                    style: AppText.mono(
+                      size: 13,
+                      weight: FontWeight.w500,
+                      color: p.text,
+                    ),
+                  ),
+                  Text(
+                    '  ·  UTC+5:30',
+                    style: AppText.ui(size: 12.5, color: p.textFaint),
+                  ),
+                ],
+              ),
+            ),
+          ),
           PropertyRow(
             label: 'Education',
             child: Text('${education.institution} · B.Tech'),
@@ -727,7 +807,7 @@ class _ContactPrompt extends StatelessWidget {
         children: [
           Row(
             children: [
-              Dot(p.shipped, size: 7),
+              Dot(p.shipped, size: 7, pulse: true),
               const SizedBox(width: 9),
               Text(
                 'Open to Product Manager roles',

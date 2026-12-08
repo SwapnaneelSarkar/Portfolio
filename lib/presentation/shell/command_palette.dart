@@ -8,6 +8,9 @@ class Command {
   final String label;
   final IconData icon;
   final String? hint;
+
+  /// Keys shown as key caps, e.g. ['G', 'P'].
+  final List<String>? shortcut;
   final String keywords;
   final VoidCallback run;
 
@@ -17,6 +20,7 @@ class Command {
     required this.icon,
     required this.run,
     this.hint,
+    this.shortcut,
     this.keywords = '',
   });
 
@@ -255,6 +259,8 @@ class _PaletteState extends State<_Palette> {
                         _hint(context, '↵', 'to open'),
                         const SizedBox(width: 16),
                         _hint(context, 'esc', 'to close'),
+                        const Spacer(),
+                        _hint(context, 'G', 'then a key to jump'),
                       ],
                     ),
                   ),
@@ -335,7 +341,12 @@ class _ResultRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (command.hint != null)
+              if (command.shortcut != null)
+                for (var i = 0; i < command.shortcut!.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  Kbd(command.shortcut![i]),
+                ]
+              else if (command.hint != null)
                 Text(
                   command.hint!,
                   style: AppText.ui(size: 12, color: p.textFaint),

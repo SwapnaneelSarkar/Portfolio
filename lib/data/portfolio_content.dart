@@ -156,7 +156,7 @@ class EducationEntry {
 class PortfolioContent {
   static const profile = ProfileInfo(
     name: 'Swapnaneel Sarkar',
-    title: 'Product Manager',
+    title: 'Technical Product Manager',
     summary:
         'Technical Product Manager working at the intersection of user problems and engineering — with a specialty most early-career PMs don\'t have: supply chain. At Heizen I\'ve shipped procurement software, supplier management platforms, end-to-end SCM solutions, and AI intelligence layers over supply-chain portals, while managing 15+ client engagements worth \$250k+ across ERP, workforce management, and SaaS. I gather requirements, shape roadmaps, and partner with engineering to take products from 0 to 1.',
     animatedRoles: [
@@ -167,7 +167,7 @@ class PortfolioContent {
     ],
     email: 'swapnaneel.devwork@gmail.com',
     phone: '+91 8967853033',
-    location: 'Cooch Behar, West Bengal, India',
+    location: 'Hyderabad, India',
     linkedInUrl: 'https://www.linkedin.com/in/swapnaneel-sarkar/',
     githubUrl: 'https://github.com/SwapnaneelSarkar',
   );
@@ -327,6 +327,26 @@ class PortfolioContent {
 
   static const projects = [
     ProjectEntry(
+      title: 'CodeContext CLI',
+      period: '2025',
+      description:
+          'Open-source CLI that indexes local codebases into compact .ai-context/ bundles for AI coding assistants — per-file summaries, dependency graphs, and agent-ready markdown.',
+      highlights: [
+        '0→1 MIT-licensed developer tool',
+        'Tree-sitter parsing with Ollama default + cloud LLM opt-in',
+        'Incremental updates via content-hash manifests',
+      ],
+      technologies: [
+        'TypeScript',
+        'Node.js',
+        'Tree-sitter',
+        'Turborepo',
+        'Next.js',
+      ],
+      color: AppColors.accentSecondary,
+      projectUrl: 'https://github.com/SwapnaneelSarkar/codecontext-cli',
+    ),
+    ProjectEntry(
       title: 'Vorizon',
       period: '2026',
       description:
@@ -370,28 +390,6 @@ class PortfolioContent {
       projectUrl: 'https://github.com/SwapnaneelSarkar/MindMark',
     ),
     ProjectEntry(
-      title: 'APKMaker',
-      period: '2026',
-      description:
-          'An AI-driven Android application compiler that transforms natural language prompts into production-grade, release-signed Flutter APKs, bypassing local setup entirely.',
-      highlights: [
-        'Dynamic clarification engine powered by Groq Llama-3.3-70B completion model',
-        'NPM workspaces monorepo structure (Next.js 15, NestJS backend, and shared TypeScript spec protocol)',
-        'Resilient execution pipelines supporting BullMQ + Redis async tasks with automated memory queue fallback',
-      ],
-      technologies: [
-        'Next.js',
-        'NestJS',
-        'Flutter',
-        'TypeScript',
-        'Groq LLM',
-        'BullMQ',
-        'Supabase',
-      ],
-      color: AppColors.accentTertiary,
-      projectUrl: 'https://github.com/SwapnaneelSarkar/APKmaker',
-    ),
-    ProjectEntry(
       title: 'PortfolioHub',
       period: '2026',
       description:
@@ -411,26 +409,6 @@ class PortfolioContent {
       color: AppColors.accentPrimary,
       projectUrl: 'https://port-folio-hub-gray.vercel.app/',
       githubUrl: 'https://github.com/SwapnaneelSarkar/PortFolioHub',
-    ),
-    ProjectEntry(
-      title: 'CodeContext CLI',
-      period: '2025',
-      description:
-          'Open-source CLI that indexes local codebases into compact .ai-context/ bundles for AI coding assistants — per-file summaries, dependency graphs, and agent-ready markdown.',
-      highlights: [
-        '0→1 MIT-licensed developer tool',
-        'Tree-sitter parsing with Ollama default + cloud LLM opt-in',
-        'Incremental updates via content-hash manifests',
-      ],
-      technologies: [
-        'TypeScript',
-        'Node.js',
-        'Tree-sitter',
-        'Turborepo',
-        'Next.js',
-      ],
-      color: AppColors.accentSecondary,
-      projectUrl: 'https://github.com/SwapnaneelSarkar/codecontext-cli',
     ),
     ProjectEntry(
       title: 'Bird — Quick Commerce',
@@ -460,6 +438,28 @@ class PortfolioContent {
       technologies: ['Flutter', 'Firebase', 'Google Maps', 'FCM'],
       color: AppColors.accentPrimary,
       projectUrl: 'https://github.com/SwapnaneelSarkar/grape',
+    ),
+    ProjectEntry(
+      title: 'APKMaker',
+      period: '2026',
+      description:
+          'An AI-driven Android application compiler that transforms natural language prompts into production-grade, release-signed Flutter APKs, bypassing local setup entirely.',
+      highlights: [
+        'Dynamic clarification engine powered by Groq Llama-3.3-70B completion model',
+        'NPM workspaces monorepo structure (Next.js 15, NestJS backend, and shared TypeScript spec protocol)',
+        'Resilient execution pipelines supporting BullMQ + Redis async tasks with automated memory queue fallback',
+      ],
+      technologies: [
+        'Next.js',
+        'NestJS',
+        'Flutter',
+        'TypeScript',
+        'Groq LLM',
+        'BullMQ',
+        'Supabase',
+      ],
+      color: AppColors.accentTertiary,
+      projectUrl: 'https://github.com/SwapnaneelSarkar/APKmaker',
     ),
   ];
 

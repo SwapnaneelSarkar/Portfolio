@@ -11,10 +11,14 @@ class NavItem {
   final IconData icon;
   final int? count;
 
+  /// Key pressed after G to jump here, e.g. G then P for Projects.
+  final String shortcut;
+
   const NavItem({
     required this.label,
     required this.route,
     required this.icon,
+    required this.shortcut,
     String? shortLabel,
     this.count,
   }) : shortLabel = shortLabel ?? label;
@@ -26,16 +30,19 @@ class Nav {
     shortLabel: 'Home',
     route: '/',
     icon: Icons.space_dashboard_outlined,
+    shortcut: 'H',
   );
   static const contact = NavItem(
     label: 'Contact',
     route: '/contact',
     icon: Icons.mail_outline,
+    shortcut: 'C',
   );
   static final projects = NavItem(
     label: 'Projects',
     route: '/projects',
     icon: Icons.inventory_2_outlined,
+    shortcut: 'P',
     count: PortfolioContent.projects.length,
   );
   static final caseStudies = NavItem(
@@ -43,18 +50,21 @@ class Nav {
     shortLabel: 'Studies',
     route: '/case-studies',
     icon: Icons.description_outlined,
+    shortcut: 'S',
     count: PortfolioContent.caseStudies.length,
   );
   static final experience = NavItem(
     label: 'Experience',
     route: '/experience',
     icon: Icons.view_timeline_outlined,
+    shortcut: 'E',
     count: PortfolioContent.experiences.length,
   );
   static final education = NavItem(
     label: 'Education',
     route: '/education',
     icon: Icons.school_outlined,
+    shortcut: 'D',
     count: PortfolioContent.education.length,
   );
 
@@ -68,6 +78,15 @@ class Nav {
   static bool isActive(String location, String route) => route == '/'
       ? location == '/'
       : location == route || location.startsWith('$route/');
+
+  /// Route for a G-then-key shortcut, or null when the key isn't one.
+  static String? routeForShortcut(String key) {
+    final k = key.toUpperCase();
+    for (final item in all) {
+      if (item.shortcut == k) return item.route;
+    }
+    return null;
+  }
 
   /// Breadcrumb trail for a path: (label, route) with a null route for the
   /// current page.
