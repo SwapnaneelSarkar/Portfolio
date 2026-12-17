@@ -6,8 +6,8 @@ Flutter Web portfolio with a calm, content-first layout.
 
 | Section | Route | Description |
 |---------|--------|-------------|
-| Home | `/` | Hero, about, skills, previews |
-| Projects | `/projects` | Shipped products (CodeContext, Bird, Grape) |
+| Overview | `/` | Hero, key results, lead project, career roadmap, skills |
+| Projects | `/projects` | Supply Chain Control Layer walkthrough, then shipped products as a list or board |
 | Case Studies | `/case-studies` | External product analysis write-ups |
 | Experience | `/experience` | Work history |
 | Education | `/education` | Academic background |
@@ -26,7 +26,11 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Content lives in `lib/data/portfolio_content.dart`.
+Content lives in `lib/data/portfolio_content.dart`. Colour, type and motion tokens live in `lib/core/theme/`.
+
+### Design tooling (optional)
+
+`.mcp.json` sets up two connectors for Claude Code: Playwright, for checking pages in a real browser, and 21st.dev, which needs an `API_KEY_21ST` environment variable (its catalogue is React, so treat it as reference). Design skills go in `.claude/skills/`, which is not committed.
 
 ## Deploy
 

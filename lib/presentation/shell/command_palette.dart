@@ -30,30 +30,20 @@ class Command {
   }
 }
 
-/// ⌘K palette: type to filter, arrows to move, Enter to run.
+/// ⌘K palette: type to filter, arrows to move, Enter to run. It opens and
+/// closes instantly: a keyboard action shouldn't wait for an animation.
 Future<void> showCommandPalette(
   BuildContext context, {
   required List<Command> commands,
 }) {
-  final reduceMotion = MediaQuery.of(context).disableAnimations;
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close search',
     barrierColor: Colors.black.withValues(alpha: 0.32),
-    transitionDuration: Duration(milliseconds: reduceMotion ? 0 : 140),
+    transitionDuration: Duration.zero,
     pageBuilder: (context, _, __) => _Palette(commands: commands),
-    transitionBuilder: (context, animation, _, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
-      return FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.98, end: 1).animate(curved),
-          alignment: Alignment.topCenter,
-          child: child,
-        ),
-      );
-    },
+    transitionBuilder: (context, _, __, child) => child,
   );
 }
 
@@ -256,7 +246,7 @@ class _PaletteState extends State<_Palette> {
                       children: [
                         _hint(context, '↑↓', 'to move'),
                         const SizedBox(width: 16),
-                        _hint(context, '↵', 'to open'),
+                        _hint(context, 'enter', 'to open'),
                         const SizedBox(width: 16),
                         _hint(context, 'esc', 'to close'),
                         const Spacer(),
@@ -320,7 +310,7 @@ class _ResultRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: selected ? p.selected : Colors.transparent,
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [

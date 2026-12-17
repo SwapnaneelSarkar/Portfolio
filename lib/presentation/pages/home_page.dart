@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/motion.dart';
@@ -8,6 +9,8 @@ import 'package:portfolio/presentation/ui/page_body.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
 import 'package:portfolio/presentation/widgets/career_roadmap.dart';
 import 'package:portfolio/presentation/widgets/case_study_tiles.dart';
+import 'package:portfolio/presentation/widgets/container_yard.dart';
+import 'package:portfolio/presentation/widgets/flagship_panel.dart';
 import 'package:portfolio/presentation/widgets/project_list.dart';
 import 'package:portfolio/presentation/widgets/responsive_grid.dart';
 
@@ -20,47 +23,47 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mobile = AppLayout.isMobile(context);
-    final gap = SizedBox(height: mobile ? 44 : 60);
+    final gap = SizedBox(height: mobile ? 48 : 64);
     const projects = PortfolioContent.projects;
     const roles = PortfolioContent.experiences;
 
     return PageBody(
+      hero: const _Hero(),
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
             if (constraints.maxWidth < 900) {
               return const Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Header(),
-                  SizedBox(height: 28),
-                  _Properties(),
-                  SizedBox(height: 32),
-                  _Summary(),
-                ],
+                children: [_Summary(), SizedBox(height: 32), _Properties()],
               );
             }
-            return const Row(
+            return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_Header(), SizedBox(height: 36), _Summary()],
-                  ),
+                Expanded(child: FocusTraversalGroup(child: const _Summary())),
+                const SizedBox(width: 40),
+                SizedBox(
+                  width: 300,
+                  child: FocusTraversalGroup(child: const _Properties()),
                 ),
-                SizedBox(width: 40),
-                SizedBox(width: 300, child: _Properties()),
               ],
             );
           },
         ),
         gap,
         SectionTitle(
+          PortfolioContent.flagship.title,
+          description: 'The lead project: an AI layer over an existing ERP, '
+              'with a person in control.',
+        ),
+        const FlagshipPanel(),
+        gap,
+        SectionTitle(
           'Experience',
           count: '${roles.length} roles',
           description: 'From Flutter engineering to product management. '
-              'Click a role for the details.',
+              'Select a role for the details.',
           actionLabel: mobile ? null : 'Full experience',
           onAction: () => context.go('/experience'),
         ),
@@ -71,7 +74,7 @@ class HomePage extends StatelessWidget {
         SectionTitle(
           'Shipped products',
           count: '${projects.length}',
-          description: '0→1 builds, from AI voice agents to quick commerce.',
+          description: 'Built from zero, from AI voice agents to quick commerce.',
           actionLabel: mobile ? null : 'All projects',
           onAction: () => context.go('/projects'),
         ),
@@ -104,14 +107,74 @@ class HomePage extends StatelessWidget {
         ),
         const _Workflow(),
         gap,
-        SectionTitle(
-          'Skills',
-          count: '${PortfolioContent.skillGroups.fold<int>(0, (n, g) => n + g.skills.length)}',
-        ),
+        const SectionTitle('Skills'),
         const _Skills(),
         gap,
         const _ContactPrompt(),
       ],
+    );
+  }
+}
+
+/// Who I am on the left, what I've shipped on the right.
+class _Hero extends StatelessWidget {
+  const _Hero();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final gutter = AppLayout.gutter(context);
+    final mobile = AppLayout.isMobile(context);
+    return Container(
+      alignment: Alignment.topCenter,
+      decoration: BoxDecoration(
+        color: p.mist,
+        border: Border(bottom: BorderSide(color: p.border)),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: gutter),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 860) {
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: mobile ? 24 : 40),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _Header(),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: mobile ? 360 : 440,
+                      child: const ContainerYard(),
+                    ),
+                  ],
+                ),
+              );
+            }
+            return const Row(
+              children: [
+                Expanded(
+                  flex: 11,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: _Header(),
+                  ),
+                ),
+                SizedBox(width: 24),
+                // Flush with the hero's top, where the crane cable comes in.
+                Expanded(
+                  flex: 10,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: SizedBox(height: 500, child: ContainerYard()),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -126,38 +189,31 @@ class _Header extends StatelessWidget {
     const profile = PortfolioContent.profile;
     final current = PortfolioContent.experiences.first;
 
-    // The three things a recruiter scans for before reading a word. On a
-    // phone the status gets its own line so no separator starts a line.
+    // The three things a recruiter scans for before reading a word.
     final status = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Dot(p.shipped, size: 7, pulse: true),
-        const SizedBox(width: 9),
+        Dot(p.shipped),
+        const SizedBox(width: 8),
         Text(
           'Open to PM roles',
-          style: AppText.ui(size: 13, weight: FontWeight.w600, color: p.text),
+          style: AppText.ui(size: 14, weight: FontWeight.w600, color: p.text),
         ),
       ],
     );
-    final role = '${current.position} at ${current.company}';
-    final facts = mobile
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              status,
-              const SizedBox(height: 6),
-              Text(
-                '$role · ${profile.location}',
-                style: AppText.ui(size: 13, color: p.textMuted, height: 1.45),
-              ),
-            ],
-          )
-        : Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [status, _Fact(role), _Fact(profile.location)],
-          );
+    final facts = Wrap(
+      spacing: 20,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        status,
+        for (final fact in [
+          '${current.position} at ${current.company}',
+          profile.location,
+        ])
+          Text(fact, style: AppText.ui(size: 14, color: p.textMuted)),
+      ],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,26 +234,29 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          'Technical Product Manager. I turn ambiguous briefs into shipped products.',
-          style: AppText.ui(
-            size: mobile ? 18 : 20,
-            weight: FontWeight.w500,
-            color: p.text,
-            height: 1.4,
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
+          constraints: const BoxConstraints(maxWidth: 600),
           child: Text(
-            'Rare depth in supply chain and ERP: procurement software, '
-            'supplier platforms, and AI layers over SCM portals.',
-            style: AppText.ui(size: 16, color: p.textMuted, height: 1.55),
+            'I ship procurement, supplier and ERP software, and the AI layer '
+            'that sits on top of it.',
+            style: AppText.ui(
+              size: mobile ? 20 : 22,
+              weight: FontWeight.w500,
+              color: p.text,
+              height: 1.4,
+            ),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Text(
+            profile.summary,
+            style: AppText.ui(size: 16, color: p.textMuted, height: 1.6),
+          ),
+        ),
+        const SizedBox(height: 24),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -211,10 +270,6 @@ class _Header extends StatelessWidget {
               icon: const Icon(Icons.file_download_outlined, size: 16),
               label: const Text('Download resume'),
             ),
-            TextButton(
-              onPressed: () => context.go('/case-studies'),
-              child: const Text('Read case studies'),
-            ),
           ],
         ),
       ],
@@ -222,28 +277,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// A fact in the hero's recruiter line, separated from the previous one by
-/// a middle dot.
-class _Fact extends StatelessWidget {
-  final String text;
-
-  const _Fact(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('·', style: AppText.ui(size: 13, color: p.textFaint)),
-        const SizedBox(width: 10),
-        Text(text, style: AppText.ui(size: 13, color: p.textMuted)),
-      ],
-    );
-  }
-}
-
-/// Summary, latest update and key results: the left column under the title.
+/// Key results and the latest update: the left column under the title.
 class _Summary extends StatelessWidget {
   const _Summary();
 
@@ -254,86 +288,14 @@ class _Summary extends StatelessWidget {
     final span = RoleSpan.of(current, DateTime.now());
     const metrics = PortfolioContent.impactMetrics;
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December',
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          PortfolioContent.profile.summary,
-          style: AppText.ui(size: 15.5, color: p.text, height: 1.7),
-        ),
-        const SizedBox(height: 28),
-        const SectionTitle('Latest update'),
-        Panel(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Avatar(size: 22, radius: 6),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        text: 'Swapnaneel Sarkar',
-                        children: [
-                          if (span.milestone != null)
-                            TextSpan(
-                              text: '  ${months[span.milestone!.month - 1]} '
-                                  '${span.milestone!.year}',
-                              style: AppText.ui(
-                                size: 13,
-                                color: p.textFaint,
-                              ),
-                            ),
-                        ],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.ui(
-                        size: 13.5,
-                        weight: FontWeight.w600,
-                        color: p.text,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  StatusBadge(
-                    'On track',
-                    color: p.shipped,
-                    leading: Dot(p.shipped, size: 6),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Converted from TPM intern to full-time at ${current.company}',
-                style: AppText.ui(
-                  size: 15,
-                  weight: FontWeight.w600,
-                  color: p.text,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Now owning delivery across 15+ client engagements: '
-                'procurement software, supplier management platforms, '
-                'end-to-end SCM, and an AI layer over a client\'s '
-                'supply-chain portal.',
-                style: AppText.ui(size: 14.5, color: p.textMuted, height: 1.6),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 28),
-        SectionTitle(
-          'Key results',
-          count: '${metrics.length}/${metrics.length}',
-        ),
+        const SectionTitle('Key results'),
         Panel(
           padding: EdgeInsets.zero,
           child: Column(
@@ -346,18 +308,18 @@ class _Summary extends StatelessWidget {
                     vertical: 12,
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
-                      const StatusIcon(StatusKind.shipped),
-                      const SizedBox(width: 12),
                       SizedBox(
-                        width: 84,
+                        width: 108,
                         child: CountUp(
                           metrics[i].value,
-                          delay: Duration(milliseconds: 420 + i * 110),
+                          delay: Reveal.delayFor(i),
                           style: AppText.mono(
-                            size: 14.5,
+                            size: 18,
                             weight: FontWeight.w600,
-                            color: p.text,
+                            color: p.ink(p.accent),
                           ),
                         ),
                       ),
@@ -371,6 +333,52 @@ class _Summary extends StatelessWidget {
                   ),
                 ),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 32),
+        const SectionTitle('Latest update'),
+        Panel(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Avatar(size: 32, radius: 8),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Converted from TPM intern to full-time at '
+                      '${current.company}',
+                      style: AppText.ui(
+                        size: 15,
+                        weight: FontWeight.w600,
+                        color: p.text,
+                      ),
+                    ),
+                    if (span.milestone != null)
+                      Text(
+                        '${months[span.milestone!.month - 1]} '
+                        '${span.milestone!.year}',
+                        style: AppText.ui(size: 13, color: p.textFaint),
+                      ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'I own delivery from discovery to launch. One product '
+                      'lets a client\'s operations team ask its supply-chain '
+                      'portal about suppliers, orders and procurement in '
+                      'plain language.',
+                      style: AppText.ui(
+                        size: 15,
+                        color: p.textMuted,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -390,7 +398,8 @@ class _Properties extends StatelessWidget {
     const profile = PortfolioContent.profile;
     final current = PortfolioContent.experiences.first;
     final education = PortfolioContent.education.first;
-    final dots = [p.accent, p.docs, p.info, p.shipped];
+    // The sidebar already lists these on wide screens.
+    final showProfiles = !AppLayout.hasSidebar(context);
 
     Widget heading(String text) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -400,107 +409,141 @@ class _Properties extends StatelessWidget {
           ),
         );
 
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          heading('At a glance'),
-          PropertyRow(
-            label: 'Availability',
-            child: Row(
-              children: [
-                Dot(p.shipped, size: 7, pulse: true),
-                const SizedBox(width: 9),
-                const Flexible(child: Text('Open to PM roles · available now')),
-              ],
-            ),
-          ),
-          const PropertyRow(
-            label: 'Looking for',
-            child: Text('Product Manager, APM, 0→1 product roles'),
-          ),
-          const PropertyRow(
-            label: 'Work type',
-            child: Text('Full-time · Hybrid or remote'),
-          ),
-          PropertyRow(label: 'Current role', child: Text(current.position)),
-          PropertyRow(label: 'Company', child: Text(current.company)),
-          PropertyRow(label: 'Location', child: Text(profile.location)),
-          PropertyRow(
-            label: 'Local time',
-            child: RepaintBoundary(
-              child: Row(
-                children: [
-                  LiveClock(
-                    style: AppText.mono(
-                      size: 13,
-                      weight: FontWeight.w500,
-                      color: p.text,
-                    ),
-                  ),
-                  Text(
-                    '  ·  UTC+5:30',
-                    style: AppText.ui(size: 12.5, color: p.textFaint),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          PropertyRow(
-            label: 'Education',
-            child: Text('${education.institution} · B.Tech'),
-          ),
-          PropertyRow(
-            label: 'Focus',
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var i = 0; i < current.domains.length; i++)
-                  LabelChip(current.domains[i], dot: dots[i % dots.length]),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Divider(height: 1, color: p.border),
-          const SizedBox(height: 12),
-          heading('Links'),
-          const _LinkLine(
-            icon: Icons.file_download_outlined,
-            label: 'Resume (PDF)',
-            onTap: openResume,
-          ),
-          _LinkLine(
-            icon: Icons.work_outline,
-            label: 'LinkedIn',
-            onTap: () => openExternal(profile.linkedInUrl),
-          ),
-          _LinkLine(
-            icon: Icons.code,
-            label: 'GitHub',
-            onTap: () => openExternal(profile.githubUrl),
-          ),
-          _LinkLine(
-            icon: Icons.mail_outline,
-            label: profile.email,
-            onTap: () => openExternal('mailto:${profile.email}'),
-            trailing: IconButton(
-              onPressed: () => copyEmail(context),
-              tooltip: 'Copy email address',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.content_copy, size: 14),
-            ),
-          ),
-          _LinkLine(
-            icon: Icons.phone_outlined,
-            label: profile.phone,
-            onTap: () => openExternal(
-              'tel:${profile.phone.replaceAll(' ', '')}',
-            ),
-          ),
-        ],
+    final facts = <Widget>[
+      PropertyRow(
+        label: 'Availability',
+        child: Row(
+          children: [
+            Dot(p.shipped),
+            const SizedBox(width: 8),
+            const Flexible(child: Text('Available now')),
+          ],
+        ),
       ),
+      const PropertyRow(
+        label: 'Looking for',
+        child: Text('Product Manager, APM, 0→1 product roles'),
+      ),
+      const PropertyRow(
+        label: 'Work type',
+        child: Text('Full-time, hybrid or remote'),
+      ),
+      PropertyRow(
+        label: 'Current role',
+        child: Text('${current.position}, ${current.company}'),
+      ),
+      PropertyRow(label: 'Location', child: Text(profile.location)),
+      PropertyRow(
+        label: 'Local time',
+        child: RepaintBoundary(
+          child: Row(
+            children: [
+              LiveClock(
+                style: AppText.mono(
+                  size: 13,
+                  weight: FontWeight.w500,
+                  color: p.text,
+                ),
+              ),
+              Text(
+                '  UTC+5:30',
+                style: AppText.ui(size: 13, color: p.textFaint),
+              ),
+            ],
+          ),
+        ),
+      ),
+      PropertyRow(
+        label: 'Education',
+        child: Text('B.Tech, ${education.institution}'),
+      ),
+      PropertyRow(
+        label: 'Focus',
+        // Keeps "SCM × AI" on one line.
+        child: Text(
+          current.domains.join(', ').replaceAll(' × ', '\u00A0×\u00A0'),
+        ),
+      ),
+    ];
+    final links = <Widget>[
+      if (showProfiles) ...[
+        _LinkLine(
+          icon: FontAwesomeIcons.linkedinIn,
+          label: 'LinkedIn',
+          onTap: () => openExternal(profile.linkedInUrl),
+        ),
+        _LinkLine(
+          icon: FontAwesomeIcons.github,
+          label: 'GitHub',
+          onTap: () => openExternal(profile.githubUrl),
+        ),
+      ],
+      _LinkLine(
+        icon: Icons.mail_outline,
+        label: profile.email,
+        onTap: () => openExternal('mailto:${profile.email}'),
+        trailing: IconButton(
+          onPressed: () => copyEmail(context),
+          tooltip: 'Copy email address',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.content_copy, size: 14),
+        ),
+      ),
+      _LinkLine(
+        icon: Icons.phone_outlined,
+        label: profile.phone,
+        onTap: () => openExternal(
+          'tel:${profile.phone.replaceAll(' ', '')}',
+        ),
+      ),
+    ];
+
+    return Panel(
+      padding: const EdgeInsets.all(16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // On tablets one column would be a tall strip of mostly nothing.
+          final split = constraints.maxWidth >= 560;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading('At a glance'),
+              _Columns(split: split, children: facts),
+              const SizedBox(height: 10),
+              Divider(height: 1, color: p.border),
+              const SizedBox(height: 12),
+              heading('Reach me'),
+              _Columns(split: split, children: links),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One column, or the same rows read down two.
+class _Columns extends StatelessWidget {
+  final bool split;
+  final List<Widget> children;
+
+  const _Columns({required this.split, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget column(Iterable<Widget> rows) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rows.toList(),
+        );
+    if (!split) return column(children);
+    final half = (children.length / 2).ceil();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: column(children.take(half))),
+        const SizedBox(width: 32),
+        Expanded(child: column(children.skip(half))),
+      ],
     );
   }
 }
@@ -520,17 +563,71 @@ class _LinkLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final touch = AppLayout.isMobile(context);
     return SizedBox(
-      height: 32,
+      height: touch ? 44 : 32,
       child: Row(
         children: [
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: InlineLink(label, icon: icon, onTap: onTap),
+              child: InlineLink(
+                label,
+                icon: icon,
+                onTap: onTap,
+                hitPadding: touch ? 12 : 6,
+              ),
             ),
           ),
           if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+/// Label on the left, content on the right, on the same 220px column the
+/// career roadmap uses. Stacks on narrow screens.
+class _LabeledRows extends StatelessWidget {
+  final List<(String label, Widget content)> rows;
+
+  const _LabeledRows(this.rows);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final stacked = AppLayout.width(context) < 860;
+    return Panel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: p.border),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Flex(
+                direction: stacked ? Axis.vertical : Axis.horizontal,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: stacked ? null : 204,
+                    child: Text(
+                      rows[i].$1,
+                      style: AppText.ui(
+                        size: 15,
+                        weight: FontWeight.w600,
+                        color: p.text,
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: stacked ? 0 : 16, height: stacked ? 4 : 0),
+                  if (stacked) rows[i].$2 else Expanded(child: rows[i].$2),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -543,68 +640,31 @@ class _Domains extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final colors = [p.accent, p.docs, p.info, p.shipped];
-    const domains = PortfolioContent.domains;
-    return ResponsiveGrid(
-      minCellWidth: 360,
-      maxColumns: 2,
-      spacing: 16,
-      children: [
-        for (var i = 0; i < domains.length; i++)
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: p.tint(colors[i % colors.length]),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        domains[i].icon,
-                        size: 16,
-                        color: colors[i % colors.length],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        domains[i].title,
-                        style: AppText.ui(
-                          size: 15,
-                          weight: FontWeight.w600,
-                          color: p.text,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  domains[i].description,
-                  style: AppText.ui(size: 14, color: p.textMuted, height: 1.6),
-                ),
-                const Spacer(),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [for (final t in domains[i].tags) LabelChip(t)],
-                ),
-              ],
-            ),
+    return _LabeledRows([
+      for (final d in PortfolioContent.domains)
+        (
+          d.title,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                d.description,
+                style: AppText.ui(size: 15, color: p.text, height: 1.6),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                d.tags.join(', '),
+                style: AppText.ui(size: 13, color: p.textFaint, height: 1.6),
+              ),
+            ],
           ),
-      ],
-    );
+        ),
+    ]);
   }
 }
 
-/// Discover → Define → Deliver, drawn with the same status glyphs the rest
-/// of the site uses, because it is the same workflow.
+/// Discover, define, deliver: a track of the status glyphs the rest of the
+/// site uses, each stage backed by work described elsewhere on the site.
 class _Workflow extends StatelessWidget {
   const _Workflow();
 
@@ -613,16 +673,22 @@ class _Workflow extends StatelessWidget {
       StatusKind.todo,
       'Discover',
       'User interviews, workflow mapping, and problem framing',
+      'At Heizen, that meant mapping source-to-pay with client operations '
+          'teams.',
     ),
     (
       StatusKind.progress,
       'Define',
       'PRDs, roadmaps, prioritization, and sprint-ready specs',
+      'For AI quoting, the spec let a model read each enquiry and left the '
+          'pricing to code, behind six checks.',
     ),
     (
       StatusKind.shipped,
       'Deliver',
       'Ship with engineering, measure impact, iterate',
+      'Moving 3+ clients off manual and legacy processes cut ₹15–30L a '
+          'year in operating costs.',
     ),
   ];
 
@@ -631,78 +697,94 @@ class _Workflow extends StatelessWidget {
     final p = context.palette;
     final stacked = AppLayout.width(context) < 860;
 
-    Widget step(int i) {
-      final (kind, title, detail) = _steps[i];
-      return Panel(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                StatusIcon(kind, size: 15),
-                const SizedBox(width: 10),
-                Text(
-                  title,
-                  style: AppText.ui(
-                    size: 15,
-                    weight: FontWeight.w600,
-                    color: p.text,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  'Step ${i + 1} of 3',
-                  style: AppText.mono(size: 11.5, color: p.textFaint),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              detail,
-              style: AppText.ui(size: 14, color: p.textMuted, height: 1.55),
-            ),
-          ],
-        ),
+    Widget text(int i) {
+      final (_, title, detail, example) = _steps[i];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppText.ui(size: 15, weight: FontWeight.w600, color: p.text),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            detail,
+            style: AppText.ui(size: 15, color: p.text, height: 1.6),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            example,
+            style: AppText.ui(size: 14, color: p.textMuted, height: 1.6),
+          ),
+        ],
       );
     }
-
-    final arrow = Icon(
-      stacked ? Icons.south : Icons.east,
-      size: 16,
-      color: p.textFaint,
-    );
 
     if (stacked) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < _steps.length; i++) ...[
-            if (i > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: arrow,
+          for (var i = 0; i < _steps.length; i++)
+            FontSafeIntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Column(
+                    children: [
+                      const SizedBox(height: 3),
+                      StatusIcon(_steps[i].$1, size: 16),
+                      const SizedBox(height: 4),
+                      if (i < _steps.length - 1)
+                        Expanded(
+                          child: Container(width: 1, color: p.borderStrong),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        bottom: i < _steps.length - 1 ? 24 : 0,
+                      ),
+                      child: text(i),
+                    ),
+                  ),
+                ],
               ),
-            step(i),
-          ],
+            ),
         ],
       );
     }
 
-    return FontSafeIntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < _steps.length; i++) ...[
-            if (i > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Center(child: arrow),
-              ),
-            Expanded(child: step(i)),
-          ],
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < _steps.length; i++)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    StatusIcon(_steps[i].$1, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: i < _steps.length - 1
+                          ? Container(height: 1, color: p.borderStrong)
+                          : const SizedBox(),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.only(right: 32),
+                  child: text(i),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -713,113 +795,39 @@ class _Skills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    const groups = PortfolioContent.skillGroups;
-    final stacked = AppLayout.width(context) < 860;
-
-    return Panel(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < groups.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: p.border),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Flex(
-                direction: stacked ? Axis.vertical : Axis.horizontal,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: stacked ? null : 220,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: stacked ? 0 : 3,
-                        bottom: stacked ? 10 : 0,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Icon(
-                              groups[i].icon,
-                              size: 15,
-                              color: p.textMuted,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text.rich(
-                              TextSpan(
-                                text: groups[i].name,
-                                children: [
-                                  TextSpan(
-                                    text: '  ${groups[i].skills.length}',
-                                    style: AppText.mono(
-                                      size: 11.5,
-                                      color: p.textFaint,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              style: AppText.ui(
-                                size: 14,
-                                weight: FontWeight.w600,
-                                color: p.text,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (stacked)
-                    _skillWrap(groups[i])
-                  else
-                    Expanded(child: _skillWrap(groups[i])),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+    return _LabeledRows([
+      for (final g in PortfolioContent.skillGroups)
+        (
+          g.name,
+          Text(
+            g.skills.join(', '),
+            style: AppText.ui(size: 15, color: p.textMuted, height: 1.6),
+          ),
+        ),
+    ]);
   }
-
-  Widget _skillWrap(SkillGroup group) => Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [for (final s in group.skills) LabelChip(s)],
-      );
 }
 
 class _ContactPrompt extends StatelessWidget {
   const _ContactPrompt();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // Orange needs dark ink in both themes.
+      Theme(data: AppTheme.light, child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final p = context.palette;
     final mobile = AppLayout.isMobile(context);
-    return Panel(
-      color: p.sunken,
-      padding: EdgeInsets.all(mobile ? 20 : 28),
+    return Container(
+      padding: EdgeInsets.all(mobile ? 20 : 32),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF08A55),
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Dot(p.shipped, size: 7, pulse: true),
-              const SizedBox(width: 9),
-              Text(
-                'Open to Product Manager roles',
-                style: AppText.ui(
-                  size: 13,
-                  weight: FontWeight.w600,
-                  color: p.textMuted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           Text(
             'Hiring for a product role?',
             style: AppText.display(
@@ -835,7 +843,7 @@ class _ContactPrompt extends StatelessWidget {
               'I\'m happy to walk you through any of my case studies, '
               'products, or how I\'d approach your problem space. '
               'I reply within 24 hours.',
-              style: AppText.ui(size: 15.5, color: p.textMuted, height: 1.6),
+              style: AppText.ui(size: 16, color: p.text, height: 1.6),
             ),
           ),
           const SizedBox(height: 20),

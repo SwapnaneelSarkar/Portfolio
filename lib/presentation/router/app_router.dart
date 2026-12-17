@@ -31,7 +31,7 @@ CustomTransitionPage<void> _page(GoRouterState state, Widget child) {
   );
 }
 
-/// The hidden games keep their own dark arcade look.
+/// The hidden games always play in the dark theme.
 Page<void> _game(GoRouterState state, Widget child) => _page(
       state,
       Theme(data: AppTheme.dark, child: child),

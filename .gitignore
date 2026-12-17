@@ -46,3 +46,6 @@ app.*.map.json
 
 # Flutter installation for Netlify build
 flutter/
+
+# Third-party design skills, installed locally (about 50 MB)
+.claude/skills/

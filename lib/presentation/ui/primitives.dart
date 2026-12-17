@@ -26,12 +26,16 @@ class Pressable extends StatefulWidget {
   final String? semanticLabel;
   final bool isLink;
 
+  /// Corner radius of the focus ring; match the element's own shape.
+  final double focusRadius;
+
   const Pressable({
     super.key,
     required this.onTap,
     required this.builder,
     this.semanticLabel,
     this.isLink = false,
+    this.focusRadius = 8,
   });
 
   @override
@@ -74,20 +78,30 @@ class _PressableState extends State<Pressable> {
           onTapDown: enabled ? (_) => _set(() => _pressed = true) : null,
           onTapUp: enabled ? (_) => _set(() => _pressed = false) : null,
           onTapCancel: enabled ? () => _set(() => _pressed = false) : null,
-          child: widget.builder(
-            context,
-            PressState(hovered: _hovered, focused: _focused, pressed: _pressed),
+          // The ring is painted over the element rather than added as a
+          // border, so focusing something never nudges its contents.
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.focusRadius),
+              border: _focused
+                  ? Border.all(color: context.palette.accent, width: 2)
+                  : null,
+            ),
+            child: widget.builder(
+              context,
+              PressState(
+                hovered: _hovered,
+                focused: _focused,
+                pressed: _pressed,
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 }
-
-/// Keyboard focus outline, drawn outside the element.
-BoxBorder? focusOutline(BuildContext context, bool focused) => focused
-    ? Border.all(color: context.palette.accent, width: 2)
-    : null;
 
 enum StatusKind { shipped, progress, todo }
 
@@ -177,12 +191,11 @@ class _StatusPainter extends CustomPainter {
       old.kind != kind || old.color != color || old.knockout != knockout;
 }
 
-/// Small rounded label, optionally with a colour dot.
+/// Small rounded label. Neutral on purpose: colour is kept for status.
 class LabelChip extends StatelessWidget {
   final String label;
-  final Color? dot;
 
-  const LabelChip(this.label, {super.key, this.dot});
+  const LabelChip(this.label, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -198,14 +211,6 @@ class LabelChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (dot != null) ...[
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-          ],
           Text(
             label,
             style: AppText.ui(
@@ -247,7 +252,7 @@ class StatusBadge extends StatelessWidget {
             style: AppText.ui(
               size: 12,
               weight: FontWeight.w600,
-              color: color,
+              color: p.ink(color),
               height: 1.2,
             ),
           ),
@@ -257,109 +262,26 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// Availability dot. With [pulse] a soft ring breathes outward every few
-/// seconds; that is reserved for "available now" signals, never decoration.
-class Dot extends StatefulWidget {
+/// Availability dot. Static: being open to work is a fact, not an event, so
+/// it doesn't pulse for attention.
+class Dot extends StatelessWidget {
   final Color color;
   final double size;
-  final bool pulse;
 
-  const Dot(this.color, {super.key, this.size = 8, this.pulse = false});
-
-  @override
-  State<Dot> createState() => _DotState();
-}
-
-class _DotState extends State<Dot> with SingleTickerProviderStateMixin {
-  AnimationController? _controller;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(Dot old) {
-    super.didUpdateWidget(old);
-    if (old.pulse != widget.pulse) _sync();
-  }
-
-  void _sync() {
-    if (widget.pulse && !AppMotion.reduce(context)) {
-      _controller ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 2600),
-      );
-      if (!_controller!.isAnimating) _controller!.repeat();
-    } else {
-      _controller?.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
+  const Dot(this.color, {super.key, this.size = 8});
 
   @override
   Widget build(BuildContext context) {
-    final core = Container(
-      width: widget.size,
-      height: widget.size,
-      decoration: BoxDecoration(
-        color: widget.color,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: widget.color.withValues(alpha: 0.35),
-            spreadRadius: 2.5,
-          ),
-        ],
-      ),
-    );
-    final controller = _controller;
-    if (controller == null || !widget.pulse || !controller.isAnimating) {
-      return core;
-    }
-    return RepaintBoundary(
-      child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            OverflowBox(
-              maxWidth: double.infinity,
-              maxHeight: double.infinity,
-              child: AnimatedBuilder(
-                animation: controller,
-                builder: (context, _) {
-                  final t = Curves.easeOut.transform(controller.value);
-                  final d = widget.size * (1 + 2.4 * t);
-                  return Container(
-                    width: d,
-                    height: d,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: widget.color.withValues(alpha: (1 - t) * 0.28),
-                    ),
-                  );
-                },
-              ),
-            ),
-            core,
-          ],
-        ),
-      ),
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
 
-/// Bordered container. With [onTap] it becomes a card that lifts on hover
-/// and shows a focus ring; [childBuilder] lets the contents react too.
+/// Bordered container. With [onTap] it becomes a card that lifts on hover;
+/// [childBuilder] lets the contents react too.
 class Panel extends StatelessWidget {
   final Widget? child;
   final Widget Function(BuildContext context, PressState state)? childBuilder;
@@ -395,19 +317,19 @@ class Panel extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       semanticLabel: semanticLabel,
+      focusRadius: 10,
       builder: (context, s) {
         final lifted = s.hovered && !s.pressed;
+        final rise = lifted && !AppMotion.reduce(context) ? -2.0 : 0.0;
         return AnimatedContainer(
           duration: AppMotion.fast,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.enter,
           padding: padding,
-          transform: Matrix4.translationValues(0, lifted ? -2 : 0, 0),
+          transform: Matrix4.translationValues(0, rise, 0),
           decoration: BoxDecoration(
             color: color ?? p.surface,
             borderRadius: BorderRadius.circular(10),
-            border: s.focused
-                ? Border.all(color: p.accent, width: 2)
-                : Border.all(color: lifted ? p.borderStrong : p.border),
+            border: Border.all(color: lifted ? p.borderStrong : p.border),
             boxShadow: lifted
                 ? [
                     BoxShadow(
@@ -442,9 +364,13 @@ class SectionTitle extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Takes only the width it needs, to sit beside another control.
+  final bool compact;
+
   const SectionTitle(
     this.title, {
     super.key,
+    this.compact = false,
     this.count,
     this.description,
     this.actionLabel,
@@ -455,14 +381,15 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
             children: [
-              Expanded(
+              Flexible(
+                fit: compact ? FlexFit.loose : FlexFit.tight,
                 child: Semantics(
                   header: true,
                   child: Text.rich(
@@ -480,7 +407,7 @@ class SectionTitle extends StatelessWidget {
                       ],
                     ),
                     style: AppText.ui(
-                      size: 16,
+                      size: 18,
                       weight: FontWeight.w600,
                       color: p.text,
                     ),
@@ -502,7 +429,7 @@ class SectionTitle extends StatelessWidget {
             ],
           ),
           if (description != null) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
               description!,
               style: AppText.ui(size: 14, color: p.textMuted),
@@ -602,7 +529,7 @@ class PropertyRow extends StatelessWidget {
           ),
           Expanded(
             child: DefaultTextStyle(
-              style: AppText.ui(size: 13.5, color: p.text, height: 1.4),
+              style: AppText.ui(size: 13, color: p.text, height: 1.5),
               child: child,
             ),
           ),
@@ -620,13 +547,17 @@ class InlineLink extends StatelessWidget {
   final double size;
   final Color? color;
 
+  /// Extra space above and below that still counts as the link.
+  final double hitPadding;
+
   const InlineLink(
     this.label, {
     super.key,
     required this.onTap,
     this.icon,
-    this.size = 13.5,
+    this.size = 13,
     this.color,
+    this.hitPadding = 3,
   });
 
   @override
@@ -635,19 +566,17 @@ class InlineLink extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       isLink: true,
+      focusRadius: 4,
       builder: (context, s) {
         final c = s.hovered || s.focused ? p.text : (color ?? p.textMuted);
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            border: focusOutline(context, s.focused),
-          ),
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: hitPadding),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: size + 1, color: c),
-                const SizedBox(width: 6),
+                SizedBox(width: 16, child: Icon(icon, size: 14, color: c)),
+                const SizedBox(width: 8),
               ],
               Flexible(
                 child: Text(

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
-import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
+import 'package:portfolio/presentation/widgets/quoting_figure.dart';
 import 'package:portfolio/presentation/widgets/responsive_grid.dart';
 
 /// Case studies as document cards: a page-like cover with the subject's
-/// logo, then title, framing and tags.
+/// logo or a drawing of the idea, then title, framing and tags.
 class CaseStudyGrid extends StatelessWidget {
   final List<CaseStudyEntry> studies;
 
@@ -45,71 +45,42 @@ class DocCard extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.description_outlined, size: 14, color: p.docs),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Case study',
-                        style: AppText.ui(
-                          size: 12,
-                          weight: FontWeight.w600,
-                          color: p.docs,
+                      Expanded(
+                        child: Text(
+                          study.title,
+                          style: AppText.ui(
+                            size: 16,
+                            weight: FontWeight.w600,
+                            color: p.text,
+                            height: 1.3,
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      Text(
-                        'Slide deck',
-                        style: AppText.ui(size: 12, color: p.textFaint),
+                      Icon(
+                        Icons.arrow_forward,
+                        size: 16,
+                        color: s.hovered ? p.text : p.textFaint,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    study.title,
-                    style: AppText.ui(
-                      size: 16,
-                      weight: FontWeight.w600,
-                      color: p.text,
-                      height: 1.3,
-                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     study.subtitle,
-                    style: AppText.ui(size: 13.5, color: p.textMuted),
+                    style: AppText.ui(size: 14, color: p.textMuted),
                   ),
-                  const SizedBox(height: 12),
+                  const Spacer(),
+                  const SizedBox(height: 16),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
                       for (final t in study.tags.take(3)) LabelChip(t),
-                    ],
-                  ),
-                  const Spacer(),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Text(
-                        'Read case study',
-                        style: AppText.ui(
-                          size: 13.5,
-                          weight: FontWeight.w500,
-                          color: p.text,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      AnimatedSlide(
-                        duration: AppMotion.fast,
-                        curve: Curves.easeOutCubic,
-                        offset: Offset(s.hovered ? 0.3 : 0, 0),
-                        child: Icon(Icons.arrow_forward, size: 14, color: p.text),
-                      ),
                     ],
                   ),
                 ],
@@ -122,9 +93,9 @@ class DocCard extends StatelessWidget {
   }
 }
 
-/// The "page" of a document thumbnail. Logos sit on paper in both themes,
-/// since most of them were made for white backgrounds. When [hovered] the
-/// logo eases forward a touch, like a cover being picked up.
+/// The "page" of a document thumbnail. Covers sit on paper in both themes,
+/// since most logos were made for white backgrounds. A study without a logo
+/// gets its line drawing, which answers [hovered].
 class DocCover extends StatelessWidget {
   final CaseStudyEntry study;
   final double height;
@@ -139,58 +110,37 @@ class DocCover extends StatelessWidget {
     this.hovered = false,
   });
 
+  /// One paper colour per study, from its subject's own colours.
+  static const _papers = {
+    'hitwicket': Color(0xFFCFE0F5),
+    'rapido': Color(0xFFC4E3D2),
+    'ai-quoting-workflow': Color(0xFFF6C7AE),
+  };
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final paper = p.isDark ? const Color(0xFFE2E2DD) : p.sunken;
-    final initials = study.title
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w[0].toUpperCase())
-        .join();
+    final logo = study.logoPath;
+    final paper = _papers[study.slug] ?? const Color(0xFFDDE7E5);
 
-    final monogram = Container(
-      width: height * 0.46,
-      height: height * 0.46,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: const Color(0xFF16181D),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        initials,
-        style: AppText.display(
-          size: height * 0.18,
-          color: Colors.white,
-          letterSpacing: 0,
-        ),
-      ),
-    );
-
-    return AnimatedContainer(
-      duration: AppMotion.base,
+    return Container(
       height: height,
       decoration: BoxDecoration(
-        color: hovered && !p.isDark ? p.selected.withValues(alpha: 0.6) : paper,
+        color: paper,
         borderRadius: rounded ? BorderRadius.circular(10) : null,
         border: rounded
             ? Border.all(color: p.border)
             : Border(bottom: BorderSide(color: p.border)),
       ),
       alignment: Alignment.center,
-      child: AnimatedScale(
-        duration: AppMotion.slow,
-        curve: Curves.easeOutCubic,
-        scale: hovered ? 1.06 : 1,
-        child: Image.asset(
-          study.logoPath,
-          height: height * 0.46,
-          fit: BoxFit.contain,
-          semanticLabel: '${study.title} logo',
-          errorBuilder: (_, __, ___) => monogram,
-        ),
-      ),
+      child: logo == null
+          ? QuotingFigure(active: hovered, paper: paper)
+          : Image.asset(
+              logo,
+              height: height * 0.46,
+              fit: BoxFit.contain,
+              semanticLabel: '${study.title} logo',
+            ),
     );
   }
 }

@@ -104,8 +104,8 @@ class CareerRoadmap extends StatelessWidget {
                 _Legend(color: p.info, label: 'Engineering roles'),
                 Text(
                   '${_monthNames[spans.last.start.month - 1]} '
-                  '${spans.last.start.year} → today',
-                  style: AppText.mono(size: 11.5, color: p.textFaint),
+                  '${spans.last.start.year} to today',
+                  style: AppText.mono(size: 12, color: p.textFaint),
                 ),
               ],
             ),
@@ -150,7 +150,7 @@ class _Legend extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 7),
-        Text(label, style: AppText.ui(size: 12.5, color: p.textMuted)),
+        Text(label, style: AppText.ui(size: 13, color: p.textMuted)),
       ],
     );
   }
@@ -216,14 +216,14 @@ class _ChartState extends State<_Chart> with SingleTickerProviderStateMixin {
   /// Draw progress of row [i]'s bar: rows start one after another.
   double _barT(int i) {
     final start = 0.1 + i * 0.09;
-    return Interval(start, math.min(1, start + 0.5), curve: Curves.easeOutQuint)
+    return Interval(start, math.min(1, start + 0.5), curve: AppMotion.enter)
         .transform(_controller.value);
   }
 
   double get _axisT =>
-      const Interval(0, 0.3, curve: Curves.easeOut).transform(_controller.value);
+      const Interval(0, 0.3, curve: AppMotion.enter).transform(_controller.value);
 
-  double get _todayT => const Interval(0.05, 0.5, curve: Curves.easeOutCubic)
+  double get _todayT => const Interval(0.05, 0.5, curve: AppMotion.enter)
       .transform(_controller.value);
 
   void _setHover(int i, bool on) {
@@ -327,7 +327,7 @@ class _ChartState extends State<_Chart> with SingleTickerProviderStateMixin {
                       'Today',
                       textAlign: TextAlign.center,
                       style: AppText.ui(
-                        size: 10.5,
+                        size: 11,
                         weight: FontWeight.w600,
                         color: p.surface,
                         height: 1.3,
@@ -501,16 +501,19 @@ class _RoleRow extends StatelessWidget {
                     message: 'Converted to full-time · '
                         '${_monthNames[span.milestone!.month - 1]} '
                         '${span.milestone!.year}',
-                    child: Transform.scale(
-                      scale: Curves.easeOutBack.transform(settled),
-                      child: Transform.rotate(
-                        angle: math.pi / 4,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: p.text,
-                            border: Border.all(color: p.surface, width: 2),
+                    child: Opacity(
+                      opacity: settled,
+                      child: Transform.scale(
+                        scale: 0.9 + 0.1 * settled,
+                        child: Transform.rotate(
+                          angle: math.pi / 4,
+                          child: Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: p.text,
+                              border: Border.all(color: p.surface, width: 2),
+                            ),
                           ),
                         ),
                       ),
@@ -524,7 +527,7 @@ class _RoleRow extends StatelessWidget {
     final title = Text(
       role.company,
       overflow: TextOverflow.ellipsis,
-      style: AppText.ui(size: 13.5, weight: FontWeight.w600, color: p.text),
+      style: AppText.ui(size: 14, weight: FontWeight.w600, color: p.text),
     );
 
     return MouseRegion(
@@ -534,10 +537,9 @@ class _RoleRow extends StatelessWidget {
         onTap: onTap,
         semanticLabel: '${role.position} at ${role.company}, ${role.period}',
         builder: (context, s) => AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
+          duration: AppMotion.fast,
           decoration: BoxDecoration(
             color: s.hovered ? p.sunken.withValues(alpha: 0.7) : null,
-            border: focusOutline(context, s.focused),
           ),
           padding: EdgeInsets.symmetric(horizontal: pad),
           child: AnimatedOpacity(

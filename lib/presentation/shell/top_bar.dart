@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/presentation/blocs/theme/theme_cubit.dart';
 import 'package:portfolio/presentation/shell/nav.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
@@ -12,6 +13,10 @@ import 'package:portfolio/presentation/ui/primitives.dart';
 class TopBar extends StatelessWidget {
   final String location;
   final bool compact;
+
+  /// Off while the overview's hero shows the same two buttons, so the first
+  /// screen has a single primary action.
+  final bool showActions;
   final VoidCallback onMenu;
   final VoidCallback onSearch;
 
@@ -19,21 +24,64 @@ class TopBar extends StatelessWidget {
     super.key,
     required this.location,
     required this.compact,
+    this.showActions = true,
     required this.onMenu,
     required this.onSearch,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => compact
+      ? Theme(data: AppTheme.railOf(context), child: Builder(builder: _build))
+      : _build(context);
+
+  Widget _build(BuildContext context) {
     final p = context.palette;
+    final dark = context.showsDark;
     final mobile = AppLayout.isMobile(context);
     final onContact = location == '/contact';
+
+    final actions = ExcludeFocus(
+      excluding: !showActions,
+      child: ExcludeSemantics(
+        excluding: !showActions,
+        child: IgnorePointer(
+          ignoring: !showActions,
+          child: AnimatedOpacity(
+            duration: AppMotion.base,
+            curve: AppMotion.enter,
+            opacity: showActions ? 1 : 0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: openResume,
+                  icon: const Icon(
+                    Icons.file_download_outlined,
+                    size: 16,
+                  ),
+                  label: const Text('Resume'),
+                ),
+                if (!onContact) ...[
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => context.go('/contact'),
+                    child: const Text('Contact'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
 
     return Container(
       height: AppLayout.topBarHeight,
       padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 16),
       decoration: BoxDecoration(
-        color: p.surface,
+        // On small screens this is the only petrol the frame gets to show.
+        color: compact ? p.frame : p.page,
         border: Border(bottom: BorderSide(color: p.border)),
       ),
       child: Row(
@@ -54,6 +102,8 @@ class TopBar extends StatelessWidget {
                   )
                 : _Breadcrumbs(location: location),
           ),
+          // Before the icons here, so hiding them leaves no hole.
+          if (!mobile && compact) actions,
           if (compact)
             IconButton(
               onPressed: onSearch,
@@ -64,27 +114,13 @@ class TopBar extends StatelessWidget {
             IconButton(
               onPressed: () => context
                   .read<ThemeCubit>()
-                  .toggle(Theme.of(context).brightness),
-              tooltip: p.isDark ? 'Switch to light theme' : 'Switch to dark theme',
+                  .toggle(dark ? Brightness.dark : Brightness.light),
+              tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
               icon: Icon(
-                p.isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               ),
             ),
-          if (!mobile) ...[
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              onPressed: openResume,
-              icon: const Icon(Icons.file_download_outlined, size: 16),
-              label: const Text('Resume'),
-            ),
-            if (!onContact) ...[
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: () => context.go('/contact'),
-                child: const Text('Contact'),
-              ),
-            ],
-          ],
+          if (!mobile && !compact) actions,
         ],
       ),
     );
@@ -121,7 +157,7 @@ class _Breadcrumbs extends StatelessWidget {
                   crumbs[i].$1,
                   overflow: TextOverflow.ellipsis,
                   style: AppText.ui(
-                    size: 13.5,
+                    size: 14,
                     weight: FontWeight.w600,
                     color: p.text,
                   ),
@@ -149,7 +185,6 @@ class _MobileTitle extends StatelessWidget {
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: focusOutline(context, s.focused),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -223,36 +258,32 @@ class _Tab extends StatelessWidget {
       onTap: () => context.go(item.route),
       semanticLabel: item.label,
       isLink: true,
-      builder: (context, s) => Container(
-        decoration: BoxDecoration(border: focusOutline(context, s.focused)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: 18,
-              height: 2,
-              margin: const EdgeInsets.only(bottom: 6),
-              decoration: BoxDecoration(
-                color: active ? p.accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
+      builder: (context, s) => Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 18,
+            height: 2,
+            margin: const EdgeInsets.only(bottom: 6),
+            decoration: BoxDecoration(
+              color: active ? p.accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(2),
             ),
-            Icon(item.icon, size: 20, color: color),
-            const SizedBox(height: 3),
-            Text(
-              item.shortLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.ui(
-                size: 11,
-                weight: active ? FontWeight.w600 : FontWeight.w500,
-                color: color,
-                height: 1.2,
-              ),
+          ),
+          Icon(item.icon, size: 20, color: color),
+          const SizedBox(height: 4),
+          Text(
+            item.shortLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.ui(
+              size: 11,
+              weight: active ? FontWeight.w600 : FontWeight.w500,
+              color: color,
+              height: 1.2,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

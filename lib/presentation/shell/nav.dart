@@ -43,7 +43,7 @@ class Nav {
     route: '/projects',
     icon: Icons.inventory_2_outlined,
     shortcut: 'P',
-    count: PortfolioContent.projects.length,
+    count: PortfolioContent.projects.length + 1,
   );
   static final caseStudies = NavItem(
     label: 'Case studies',

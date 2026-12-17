@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/freight.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
@@ -20,13 +22,12 @@ Future<void> showProjectSheet(BuildContext context, ProjectEntry project) {
     );
   }
 
-  final reduceMotion = MediaQuery.of(context).disableAnimations;
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close project',
     barrierColor: Colors.black.withValues(alpha: 0.22),
-    transitionDuration: Duration(milliseconds: reduceMotion ? 0 : 200),
+    transitionDuration: AppMotion.scaled(context, AppMotion.base),
     pageBuilder: (context, _, __) => Align(
       alignment: Alignment.centerRight,
       child: Padding(
@@ -40,7 +41,8 @@ Future<void> showProjectSheet(BuildContext context, ProjectEntry project) {
     transitionBuilder: (context, animation, _, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: AppMotion.enter,
+        // Runs backwards on close, so this also starts fast and settles.
         reverseCurve: Curves.easeInCubic,
       );
       return SlideTransition(
@@ -73,12 +75,17 @@ class _ProjectDetail extends StatelessWidget {
       child: Row(
         children: [
           StatusBadge(
-            'Shipped',
+            project.status,
             color: p.shipped,
             leading: const StatusIcon(StatusKind.shipped, size: 12),
           ),
-          const SizedBox(width: 10),
-          Text(project.period, style: AppText.mono(size: 12, color: p.textFaint)),
+          if (project.period != null) ...[
+            const SizedBox(width: 10),
+            Text(
+              project.period!,
+              style: AppText.mono(size: 12, color: p.textFaint),
+            ),
+          ],
           const Spacer(),
           if (!inSheet) ...[
             const Kbd('esc'),
@@ -103,7 +110,7 @@ class _ProjectDetail extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           project.description,
-          style: AppText.ui(size: 15.5, color: p.textMuted, height: 1.6),
+          style: AppText.ui(size: 16, color: p.textMuted, height: 1.6),
         ),
         if (main != null) ...[
           const SizedBox(height: 20),
@@ -139,15 +146,14 @@ class _ProjectDetail extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 3),
-                  child: StatusIcon(StatusKind.shipped, size: 13),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, right: 12),
+                  child: Dot(p.textFaint, size: 4),
                 ),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     h,
-                    style: AppText.ui(size: 14.5, color: p.text, height: 1.55),
+                    style: AppText.ui(size: 15, color: p.text, height: 1.55),
                   ),
                 ),
               ],
@@ -159,11 +165,9 @@ class _ProjectDetail extends StatelessWidget {
           style: AppText.ui(size: 13, weight: FontWeight.w600, color: p.text),
         ),
         const SizedBox(height: 6),
-        const PropertyRow(
-          label: 'Status',
-          child: Text('Shipped'),
-        ),
-        PropertyRow(label: 'Year', child: Text(project.period)),
+        PropertyRow(label: 'Status', child: Text(project.status)),
+        if (project.period != null)
+          PropertyRow(label: 'Year', child: Text(project.period!)),
         if (main != null)
           PropertyRow(
             label: 'Link',
@@ -185,7 +189,11 @@ class _ProjectDetail extends StatelessWidget {
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [header, Expanded(child: body)],
+      children: [
+        if (!inSheet) Container(height: 8, color: Freight.of(project)),
+        header,
+        Expanded(child: body),
+      ],
     );
 
     if (inSheet) return content;

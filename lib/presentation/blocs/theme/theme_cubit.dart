@@ -36,3 +36,14 @@ class ThemeCubit extends Cubit<ThemeMode> {
     } catch (_) {}
   }
 }
+
+extension ShownTheme on BuildContext {
+  /// Whether the app is showing its dark theme. Use this rather than the
+  /// ambient [Theme], which is dark inside the light theme's petrol blocks.
+  bool get showsDark => switch (watch<ThemeCubit>().state) {
+        ThemeMode.dark => true,
+        ThemeMode.light => false,
+        ThemeMode.system =>
+          MediaQuery.platformBrightnessOf(this) == Brightness.dark,
+      };
+}

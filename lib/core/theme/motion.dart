@@ -6,17 +6,22 @@ import 'package:flutter/rendering.dart';
 /// Motion tokens. Every animated widget reads [reduce] and either skips its
 /// loop or jumps straight to its end state when the OS asks for less motion.
 class AppMotion {
-  static const Duration fast = Duration(milliseconds: 160);
-  static const Duration base = Duration(milliseconds: 240);
-  static const Duration slow = Duration(milliseconds: 420);
-  static const Duration reveal = Duration(milliseconds: 560);
+  /// Hover and press feedback.
+  static const Duration fast = Duration(milliseconds: 120);
+
+  /// State changes: toggles, folds, panels.
+  static const Duration base = Duration(milliseconds: 200);
+
+  /// Content entering the page. Nothing in the interface runs longer except
+  /// the career roadmap, which is drawn once as an explanation.
+  static const Duration reveal = Duration(milliseconds: 300);
 
   /// Gap between consecutive items in an entrance cascade.
   static const Duration stagger = Duration(milliseconds: 45);
 
-  static const Curve enter = Curves.easeOutCubic;
-  static const Curve emphasized = Curves.easeOutQuint;
-  static const Curve exit = Curves.easeInCubic;
+  /// The one interface curve, cubic-bezier(0.23, 1, 0.32, 1): most of the
+  /// distance is covered in the first frames, so it feels immediate.
+  static const Curve enter = Curves.easeOutQuint;
 
   /// True when the platform requests reduced motion.
   static bool reduce(BuildContext context) =>
@@ -134,7 +139,7 @@ class Reveal extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.offset = 12,
+    this.offset = 8,
   });
 
   /// Delay for the [index]th item of a cascade, capped so long pages don't
@@ -190,7 +195,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
         animation: _controller,
         child: widget.child,
         builder: (context, child) {
-          final t = AppMotion.emphasized.transform(_controller.value);
+          final t = AppMotion.enter.transform(_controller.value);
           return Opacity(
             opacity: t,
             alwaysIncludeSemantics: true,
@@ -218,7 +223,7 @@ class CountUp extends StatefulWidget {
     super.key,
     this.style,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 1100),
+    this.duration = const Duration(milliseconds: 600),
   });
 
   @override
@@ -290,8 +295,8 @@ class _CountUpState extends State<CountUp> with SingleTickerProviderStateMixin {
   }
 }
 
-/// The time in India (UTC+5:30), ticking every second. Dart on the web has
-/// no time-zone database, so the offset is applied by hand.
+/// The time in India (UTC+5:30), to the minute. Dart on the web has no
+/// time-zone database, so the offset is applied by hand.
 class LiveClock extends StatefulWidget {
   final TextStyle? style;
   final String suffix;
@@ -311,8 +316,17 @@ class _LiveClockState extends State<LiveClock> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+    _schedule();
+  }
+
+  /// Wakes once a minute, on the minute, instead of repainting every second.
+  void _schedule() {
+    final now = DateTime.now();
+    final wait = Duration(seconds: 60 - now.second, milliseconds: 20);
+    _timer = Timer(wait, () {
+      if (!mounted) return;
+      setState(() {});
+      _schedule();
     });
   }
 
@@ -326,7 +340,7 @@ class _LiveClockState extends State<LiveClock> {
   Widget build(BuildContext context) {
     final now = LiveClock.nowInIndia();
     String two(int n) => n.toString().padLeft(2, '0');
-    final text = '${two(now.hour)}:${two(now.minute)}:${two(now.second)}';
+    final text = '${two(now.hour)}:${two(now.minute)}';
     return Text('$text${widget.suffix}', style: widget.style);
   }
 }

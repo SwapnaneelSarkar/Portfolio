@@ -13,7 +13,13 @@ class Palette extends ThemeExtension<Palette> {
   /// Window chrome behind the sidebar and main panel.
   final Color frame;
 
-  /// The main panel and cards.
+  /// The page itself, behind cards. Tinted, never plain white.
+  final Color page;
+
+  /// The overview's hero.
+  final Color mist;
+
+  /// Cards.
   final Color surface;
 
   /// Inset areas: inputs, group headers, image wells.
@@ -27,7 +33,7 @@ class Palette extends ThemeExtension<Palette> {
   final Color textMuted;
   final Color textFaint;
 
-  /// Primary buttons are ink-on-paper, not a brand colour.
+  /// Primary buttons: petrol on light, pale on dark.
   final Color primary;
   final Color onPrimary;
 
@@ -41,6 +47,8 @@ class Palette extends ThemeExtension<Palette> {
   const Palette({
     required this.brightness,
     required this.frame,
+    required this.page,
+    required this.mist,
     required this.surface,
     required this.sunken,
     required this.hover,
@@ -62,52 +70,86 @@ class Palette extends ThemeExtension<Palette> {
 
   static const light = Palette(
     brightness: Brightness.light,
-    frame: Color(0xFFF1F2F4),
+    frame: Color(0xFF0F3A42),
+    page: Color(0xFFEFF5F4),
+    mist: Color(0xFFCDE3E0),
     surface: Color(0xFFFFFFFF),
-    sunken: Color(0xFFF6F7F9),
-    hover: Color(0xFFF0F1F4),
-    selected: Color(0xFFE5E7EC),
-    border: Color(0xFFE3E5E9),
-    borderStrong: Color(0xFFCDD0D7),
-    text: Color(0xFF16181D),
-    textMuted: Color(0xFF5B616D),
-    textFaint: Color(0xFF8B909B),
-    primary: Color(0xFF16181D),
+    sunken: Color(0xFFE8F0EE),
+    hover: Color(0xFFE3EDEB),
+    selected: Color(0xFFD8E6E3),
+    border: Color(0xFFD3E0DD),
+    borderStrong: Color(0xFFB2C6C2),
+    text: Color(0xFF12201F),
+    textMuted: Color(0xFF3F4F4D),
+    textFaint: Color(0xFF556563),
+    primary: Color(0xFF0F3A42),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFFE4531B),
-    shipped: Color(0xFF17955A),
-    progress: Color(0xFFC88A04),
+    accent: Color(0xFFDB5420),
+    shipped: Color(0xFF17885A),
+    progress: Color(0xFFB77A00),
     docs: Color(0xFF6D55CF),
-    info: Color(0xFF2E6AD8),
-    danger: Color(0xFFD23B3B),
+    info: Color(0xFF2E6AB8),
+    danger: Color(0xFFC53030),
+  );
+
+  /// The sidebar and other petrol blocks while the light theme is on. Widgets
+  /// inside read it as their palette, so nothing needs a special case.
+  static const rail = Palette(
+    brightness: Brightness.dark,
+    frame: Color(0xFF0F3A42),
+    page: Color(0xFF0F3A42),
+    mist: Color(0xFF0F3A42),
+    surface: Color(0xFF174A53),
+    sunken: Color(0xFF0C3138),
+    hover: Color(0xFF174A53),
+    selected: Color(0xFF1F5963),
+    border: Color(0xFF2A616B),
+    borderStrong: Color(0xFF4A838C),
+    text: Color(0xFFEDF5F3),
+    textMuted: Color(0xFFC6DAD8),
+    textFaint: Color(0xFFB2CCCA),
+    primary: Color(0xFFEDF5F3),
+    onPrimary: Color(0xFF0F3A42),
+    accent: Color(0xFFFF8A52),
+    shipped: Color(0xFF52D39B),
+    progress: Color(0xFFF2BE55),
+    docs: Color(0xFFB9A9FF),
+    info: Color(0xFF8FBBFF),
+    danger: Color(0xFFFF9A91),
   );
 
   static const dark = Palette(
     brightness: Brightness.dark,
-    frame: Color(0xFF0B0C0E),
-    surface: Color(0xFF141519),
-    sunken: Color(0xFF191B20),
-    hover: Color(0xFF1E2026),
-    selected: Color(0xFF25282F),
-    border: Color(0xFF25272D),
-    borderStrong: Color(0xFF34373F),
-    text: Color(0xFFEBECEF),
-    textMuted: Color(0xFFA0A5AF),
-    textFaint: Color(0xFF6D727D),
-    primary: Color(0xFFEBECEF),
-    onPrimary: Color(0xFF141519),
-    accent: Color(0xFFFF7A3D),
+    frame: Color(0xFF081517),
+    page: Color(0xFF0C1C1F),
+    mist: Color(0xFF12353B),
+    surface: Color(0xFF122629),
+    sunken: Color(0xFF183034),
+    hover: Color(0xFF17302F),
+    selected: Color(0xFF1F3D42),
+    border: Color(0xFF22393D),
+    borderStrong: Color(0xFF3A575C),
+    text: Color(0xFFE8F1EF),
+    textMuted: Color(0xFFACC1BF),
+    textFaint: Color(0xFF95ACAA),
+    primary: Color(0xFFE8F1EF),
+    onPrimary: Color(0xFF0C1C1F),
+    accent: Color(0xFFFF7F45),
     shipped: Color(0xFF3CCB86),
     progress: Color(0xFFEDB23B),
     docs: Color(0xFF9F8AF2),
-    info: Color(0xFF6E9DFF),
-    danger: Color(0xFFFF6B6B),
+    info: Color(0xFF7FB0FF),
+    danger: Color(0xFFFF7B73),
   );
 
   bool get isDark => brightness == Brightness.dark;
 
   /// Background tint for a coloured badge or bar.
   Color tint(Color c) => c.withValues(alpha: isDark ? 0.18 : 0.11);
+
+  /// [c] as a text colour. The light palette's status colours are tuned for
+  /// icons and bars (3:1); small text on their own tint needs 4.5:1.
+  Color ink(Color c) => isDark ? c : Color.lerp(c, text, 0.35)!;
 
   @override
   Palette copyWith() => this;
@@ -194,8 +236,14 @@ class AppLayout {
 }
 
 class AppTheme {
-  static ThemeData get light => _build(Palette.light);
-  static ThemeData get dark => _build(Palette.dark);
+  static final ThemeData light = _build(Palette.light);
+  static final ThemeData dark = _build(Palette.dark);
+  static final ThemeData _rail = _build(Palette.rail);
+
+  /// Theme for petrol blocks: [Palette.rail] on the light theme. The dark
+  /// theme is already dark, so it keeps its own.
+  static ThemeData railOf(BuildContext context) =>
+      context.palette.isDark ? Theme.of(context) : _rail;
 
   static ThemeData _build(Palette p) {
     final base = ThemeData(
@@ -224,7 +272,7 @@ class AppTheme {
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
     );
-    final buttonText = AppText.ui(size: 13.5, weight: FontWeight.w500);
+    final buttonText = AppText.ui(size: 14, weight: FontWeight.w500);
     const buttonPadding = EdgeInsets.symmetric(horizontal: 14, vertical: 10);
 
     return base.copyWith(
@@ -325,16 +373,16 @@ class AppTheme {
         waitDuration: const Duration(milliseconds: 350),
         textStyle: AppText.ui(size: 12, color: p.isDark ? p.frame : Colors.white),
         decoration: BoxDecoration(
-          color: p.isDark ? p.text : const Color(0xFF16181D),
+          color: p.isDark ? p.text : p.primary,
           borderRadius: BorderRadius.circular(6),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: p.isDark ? p.text : const Color(0xFF16181D),
+        backgroundColor: p.isDark ? p.text : p.primary,
         contentTextStyle: AppText.ui(
-          size: 13.5,
+          size: 14,
           color: p.isDark ? p.frame : Colors.white,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -357,21 +405,4 @@ class AppTheme {
       ),
     );
   }
-}
-
-/// Arcade palette for the hidden games, which keep their own dark look.
-class AppColors {
-  static const Color backgroundDark = Color(0xFF0F0B24);
-  static const Color backgroundLight = Color(0xFF171233);
-  static const Color cardBackground = Color(0xFF1A1538);
-  static const Color accentPrimary = Color(0xFFFFB23F);
-  static const Color accentSecondary = Color(0xFFB49CFF);
-  static const Color accentTertiary = Color(0xFF45E0A8);
-  static const Color textPrimary = Color(0xFFF3F0FF);
-  static const Color textSecondary = Color(0xFFA9A2CB);
-  static const Color borderSubtle = Color(0x17FFFFFF);
-  static const List<Color> primaryGradient = [
-    accentPrimary,
-    Color(0xFFFF8A70),
-  ];
 }

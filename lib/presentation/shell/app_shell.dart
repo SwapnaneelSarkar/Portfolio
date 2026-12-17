@@ -33,9 +33,14 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  /// Scroll offset at which the overview hero's own buttons have left the
+  /// screen and the top bar takes over.
+  static const double _heroActionsBottom = 360;
+
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _paletteOpen = false;
   bool _scrolled = false;
+  bool _pastHero = false;
   bool _goPending = false;
   Timer? _goTimer;
 
@@ -49,8 +54,9 @@ class _AppShellState extends State<AppShell> {
   void didUpdateWidget(AppShell old) {
     super.didUpdateWidget(old);
     // A new page starts at the top.
-    if (old.location != widget.location && _scrolled) {
-      setState(() => _scrolled = false);
+    if (old.location != widget.location) {
+      _scrolled = false;
+      _pastHero = false;
     }
   }
 
@@ -122,9 +128,17 @@ class _AppShellState extends State<AppShell> {
     // Only the page's own scroll view (depth 0), not lists nested in it.
     if (n.depth != 0) return false;
     final scrolled = n.metrics.pixels > 2;
-    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    final pastHero = n.metrics.pixels > _heroActionsBottom;
+    if (scrolled != _scrolled || pastHero != _pastHero) {
+      setState(() {
+        _scrolled = scrolled;
+        _pastHero = pastHero;
+      });
+    }
     return false;
   }
+
+  bool get _showTopActions => widget.location != '/' || _pastHero;
 
   List<Command> _commands() {
     const profile = PortfolioContent.profile;
@@ -151,7 +165,7 @@ class _AppShellState extends State<AppShell> {
         group: 'Actions',
         label: 'Download resume (PDF)',
         icon: Icons.file_download_outlined,
-        hint: '↗',
+        hint: 'New tab',
         keywords: 'cv pdf',
         run: openResume,
       ),
@@ -159,14 +173,14 @@ class _AppShellState extends State<AppShell> {
         group: 'Actions',
         label: 'Open LinkedIn',
         icon: FontAwesomeIcons.linkedinIn,
-        hint: '↗',
+        hint: 'New tab',
         run: () => openExternal(profile.linkedInUrl),
       ),
       Command(
         group: 'Actions',
         label: 'Open GitHub',
         icon: FontAwesomeIcons.github,
-        hint: '↗',
+        hint: 'New tab',
         keywords: 'code source',
         run: () => openExternal(profile.githubUrl),
       ),
@@ -179,7 +193,10 @@ class _AppShellState extends State<AppShell> {
             .read<ThemeCubit>()
             .toggle(dark ? Brightness.dark : Brightness.light),
       ),
-      for (final project in PortfolioContent.projects)
+      for (final project in const [
+        PortfolioContent.flagship,
+        ...PortfolioContent.projects,
+      ])
         Command(
           group: 'Projects',
           label: project.title,
@@ -202,42 +219,45 @@ class _AppShellState extends State<AppShell> {
 
   /// The page under the top bar, with a soft shade that appears once the
   /// content has scrolled beneath it.
-  Widget _content() {
+  Widget _content({Color? color}) {
     final p = context.palette;
     return Expanded(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: widget.child,
+      child: ColoredBox(
+        color: color ?? Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: FocusTraversalGroup(child: widget.child),
+              ),
             ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: AnimatedOpacity(
-                duration: AppMotion.base,
-                opacity: _scrolled ? 1 : 0,
-                child: Container(
-                  height: 14,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: p.isDark ? 0.35 : 0.07),
-                        Colors.black.withValues(alpha: 0),
-                      ],
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  duration: AppMotion.base,
+                  opacity: _scrolled ? 1 : 0,
+                  child: Container(
+                    height: 14,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: p.isDark ? 0.35 : 0.07),
+                          Colors.black.withValues(alpha: 0),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
+          ],
           ),
-        ],
       ),
     );
   }
@@ -254,10 +274,13 @@ class _AppShellState extends State<AppShell> {
           children: [
             SizedBox(
               width: AppLayout.sidebarWidth,
-              child: Sidebar(
-                location: widget.location,
-                onSearch: _openPalette,
-                onNavigate: _navigate,
+              // Sidebar, then page: Tab finishes one before the other.
+              child: FocusTraversalGroup(
+                child: Sidebar(
+                  location: widget.location,
+                  onSearch: _openPalette,
+                  onNavigate: _navigate,
+                ),
               ),
             ),
             Expanded(
@@ -266,7 +289,7 @@ class _AppShellState extends State<AppShell> {
                 child: Container(
                   clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
-                    color: p.surface,
+                    color: p.page,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: p.border),
                     boxShadow: [
@@ -279,16 +302,19 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ],
                   ),
-                  child: Column(
-                    children: [
-                      TopBar(
-                        location: widget.location,
-                        compact: false,
-                        onMenu: () {},
-                        onSearch: _openPalette,
-                      ),
-                      _content(),
-                    ],
+                  child: FocusTraversalGroup(
+                    child: Column(
+                      children: [
+                        TopBar(
+                          location: widget.location,
+                          compact: false,
+                          showActions: _showTopActions,
+                          onMenu: () {},
+                          onSearch: _openPalette,
+                        ),
+                        _content(),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -300,7 +326,8 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: p.surface,
+      // The petrol top bar runs up under the status bar.
+      backgroundColor: p.frame,
       drawer: Drawer(
         width: 280,
         child: SafeArea(
@@ -321,10 +348,11 @@ class _AppShellState extends State<AppShell> {
             TopBar(
               location: widget.location,
               compact: true,
+              showActions: _showTopActions,
               onMenu: () => _scaffoldKey.currentState?.openDrawer(),
               onSearch: _openPalette,
             ),
-            _content(),
+            _content(color: p.page),
           ],
         ),
       ),

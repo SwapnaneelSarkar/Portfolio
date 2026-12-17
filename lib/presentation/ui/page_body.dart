@@ -12,9 +12,13 @@ class PageBody extends StatelessWidget {
   final ScrollController? controller;
   final bool stagger;
 
+  /// Runs edge to edge above the page's column.
+  final Widget? hero;
+
   const PageBody({
     super.key,
     required this.children,
+    this.hero,
     this.maxWidth = AppLayout.maxContentWidth,
     this.controller,
     this.stagger = true,
@@ -31,9 +35,7 @@ class PageBody extends StatelessWidget {
         else
           children[i],
     ];
-    return SingleChildScrollView(
-      controller: controller,
-      child: Align(
+    final column = Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth + gutter * 2),
@@ -49,7 +51,15 @@ class PageBody extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      );
+    return SingleChildScrollView(
+      controller: controller,
+      child: hero == null
+          ? column
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [hero!, column],
+            ),
     );
   }
 }
@@ -125,7 +135,7 @@ class PageFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final style = AppText.ui(size: 12.5, color: p.textFaint);
+    final style = AppText.ui(size: 13, color: p.textFaint);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: BoxDecoration(
@@ -140,7 +150,7 @@ class PageFooter extends StatelessWidget {
           Text('Designed and built in Flutter', style: style),
           InlineLink(
             '// there is a hidden game somewhere',
-            size: 12.5,
+            size: 13,
             color: p.textFaint,
             onTap: () => context.push('/easter-egg'),
           ),

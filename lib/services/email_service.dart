@@ -33,8 +33,8 @@ class EmailService {
       );
       
       return response.statusCode == 200;
-    } catch (e) {
-      print('Error sending email: $e');
+    } catch (_) {
+      // The form tells the visitor and keeps what they wrote.
       return false;
     }
   }

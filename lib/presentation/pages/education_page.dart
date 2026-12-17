@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:portfolio/assets.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
 import 'package:portfolio/presentation/ui/page_body.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
@@ -15,7 +16,7 @@ class EducationPage extends StatelessWidget {
       period: 'Sep 2022 – May 2026',
       location: 'Amaravati',
       description:
-          'Pursuing B.Tech in Computer Science and Business Systems with a CGPA of 8.19/10.0.',
+          'CGPA 8.19/10.0',
       courses: [
         'Data Structures and Algorithms',
         'Object-Oriented Programming',
@@ -98,10 +99,15 @@ class EducationPage extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: p.tint(p.docs),
-                          borderRadius: BorderRadius.circular(9),
+                          color: p.sunken,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: p.border),
                         ),
-                        child: Icon(Icons.school_outlined, size: 18, color: p.docs),
+                        child: Icon(
+                          Icons.school_outlined,
+                          size: 18,
+                          color: p.textMuted,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -120,7 +126,7 @@ class EducationPage extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               '${e.degree} · ${e.location}',
-                              style: AppText.ui(size: 13.5, color: p.textMuted),
+                              style: AppText.ui(size: 14, color: p.textMuted),
                             ),
                             if (mobile) ...[
                               const SizedBox(height: 4),
@@ -150,7 +156,7 @@ class EducationPage extends StatelessWidget {
                   Text(
                     'Relevant coursework',
                     style: AppText.ui(
-                      size: 12.5,
+                      size: 13,
                       weight: FontWeight.w500,
                       color: p.textFaint,
                     ),
@@ -211,11 +217,10 @@ class _CertRow extends StatelessWidget {
           ? '$title, $issuer, $date'
           : '$title, $issuer, $date. View certificate',
       builder: (context, s) => AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
+        duration: AppMotion.fast,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: s.hovered ? p.sunken : null,
-          border: focusOutline(context, s.focused),
         ),
         child: Row(
           children: [

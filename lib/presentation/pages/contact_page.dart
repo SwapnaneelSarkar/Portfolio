@@ -28,6 +28,9 @@ class _ContactPageState extends State<ContactPage> {
   bool _isSubmitting = false;
   bool _isSubmitted = false;
 
+  /// After one failed check, fields clear their errors as they're fixed.
+  bool _recheck = false;
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -38,7 +41,11 @@ class _ContactPageState extends State<ContactPage> {
   }
 
   Future<void> _submitForm() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    if (_isSubmitting) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _recheck = true);
+      return;
+    }
     setState(() => _isSubmitting = true);
 
     var success = false;
@@ -57,6 +64,7 @@ class _ContactPageState extends State<ContactPage> {
     setState(() {
       _isSubmitting = false;
       _isSubmitted = success;
+      if (success) _recheck = false;
     });
 
     if (success) {
@@ -87,11 +95,29 @@ class _ContactPageState extends State<ContactPage> {
         ),
         LayoutBuilder(
           builder: (context, constraints) {
-            final composer = _buildComposer(context, constraints.maxWidth);
+            final composer = AnimatedSwitcher(
+              duration: AppMotion.scaled(context, AppMotion.base),
+              switchInCurve: AppMotion.enter,
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.topCenter,
+                children: [...previous, if (current != null) current],
+              ),
+              // Its own Tab group: by default Tab follows the screen's rows,
+              // which sent people from the email field to the links beside
+              // the form and lost whatever they typed next.
+              child: FocusTraversalGroup(
+                key: ValueKey(_isSubmitted),
+                child: _buildComposer(context, constraints.maxWidth),
+              ),
+            );
             if (constraints.maxWidth < 860) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [composer, const SizedBox(height: 24), const _Side()],
+                children: [
+                  composer,
+                  const SizedBox(height: 24),
+                  FocusTraversalGroup(child: const _Side()),
+                ],
               );
             }
             return Row(
@@ -99,7 +125,10 @@ class _ContactPageState extends State<ContactPage> {
               children: [
                 Expanded(child: composer),
                 const SizedBox(width: 32),
-                const SizedBox(width: 300, child: _Side()),
+                SizedBox(
+                  width: 300,
+                  child: FocusTraversalGroup(child: const _Side()),
+                ),
               ],
             );
           },
@@ -123,7 +152,7 @@ class _ContactPageState extends State<ContactPage> {
           const SizedBox(width: 10),
           Text(
             _isSubmitted ? 'Message sent' : 'New message',
-            style: AppText.ui(size: 13.5, weight: FontWeight.w600, color: p.text),
+            style: AppText.ui(size: 14, weight: FontWeight.w600, color: p.text),
           ),
         ],
       ),
@@ -147,7 +176,7 @@ class _ContactPageState extends State<ContactPage> {
                     const StatusIcon(StatusKind.shipped, size: 22),
                     const SizedBox(height: 14),
                     Text(
-                      'Thanks, your message is in my inbox.',
+                      'Thanks, your message is in my inbox',
                       style: AppText.ui(
                         size: 17,
                         weight: FontWeight.w600,
@@ -181,10 +210,15 @@ class _ContactPageState extends State<ContactPage> {
               SizedBox(
                 width: 68,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 13),
+                  padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     label,
-                    style: AppText.ui(size: 13.5, color: p.textFaint),
+                    // Same 22.5px line box as the field, so baselines meet.
+                    style: AppText.ui(
+                      size: 14,
+                      color: p.textFaint,
+                      height: 22.5 / 14,
+                    ),
                   ),
                 ),
               ),
@@ -195,6 +229,7 @@ class _ContactPageState extends State<ContactPage> {
 
     final name = _field(
       controller: _nameController,
+      label: 'Name',
       hint: 'Your name',
       autofill: AutofillHints.name,
       validator: (v) =>
@@ -202,6 +237,7 @@ class _ContactPageState extends State<ContactPage> {
     );
     final email = _field(
       controller: _emailController,
+      label: 'Email',
       hint: 'you@company.com',
       autofill: AutofillHints.email,
       keyboard: TextInputType.emailAddress,
@@ -229,6 +265,9 @@ class _ContactPageState extends State<ContactPage> {
           },
           child: Form(
             key: _formKey,
+            autovalidateMode: _recheck
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: AutofillGroup(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -295,6 +334,7 @@ class _ContactPageState extends State<ContactPage> {
                     'Subject',
                     _field(
                       controller: _subjectController,
+                      label: 'Subject',
                       hint: 'What\'s this about?',
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Add a subject'
@@ -306,6 +346,7 @@ class _ContactPageState extends State<ContactPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: _field(
                       controller: _messageController,
+                      label: 'Message',
                       hint: 'Tell me about the role or the problem space…',
                       minLines: 8,
                       maxLines: 16,
@@ -336,7 +377,7 @@ class _ContactPageState extends State<ContactPage> {
                         ),
                         if (!AppLayout.isMobile(context)) ...[
                           const SizedBox(width: 12),
-                          Kbd(Nav.isApple ? '⌘ ↵' : 'Ctrl ↵'),
+                          Kbd(Nav.isApple ? '⌘ enter' : 'Ctrl enter'),
                           const SizedBox(width: 6),
                           Text(
                             'to send',
@@ -346,7 +387,7 @@ class _ContactPageState extends State<ContactPage> {
                         const Spacer(),
                         Text(
                           'Replies within 24 hours',
-                          style: AppText.ui(size: 12.5, color: p.textFaint),
+                          style: AppText.ui(size: 13, color: p.textFaint),
                         ),
                       ],
                     ),
@@ -362,6 +403,7 @@ class _ContactPageState extends State<ContactPage> {
 
   Widget _field({
     required TextEditingController controller,
+    required String label,
     required String hint,
     String? autofill,
     TextInputType? keyboard,
@@ -370,14 +412,14 @@ class _ContactPageState extends State<ContactPage> {
     String? Function(String?)? validator,
   }) {
     final p = context.palette;
-    return TextFormField(
+    final input = TextFormField(
       controller: controller,
       minLines: minLines,
       maxLines: maxLines,
       keyboardType: keyboard,
       autofillHints: autofill == null ? null : [autofill],
       validator: validator,
-      style: AppText.ui(size: 14.5, color: p.text, height: 1.5),
+      style: AppText.ui(size: 15, color: p.text, height: 1.5),
       decoration: InputDecoration(
         filled: false,
         hintText: hint,
@@ -389,6 +431,9 @@ class _ContactPageState extends State<ContactPage> {
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
       ),
     );
+    // The visible label sits outside the field, so name it for screen
+    // readers too; the hint alone disappears once there is text.
+    return MergeSemantics(child: Semantics(label: label, child: input));
   }
 }
 
@@ -420,14 +465,14 @@ class _Side extends StatelessWidget {
                 child: onTap == null
                     ? Row(
                         children: [
-                          Icon(icon, size: 14.5, color: p.textMuted),
+                          Icon(icon, size: 15, color: p.textMuted),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               label,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.ui(
-                                size: 13.5,
+                                size: 14,
                                 weight: FontWeight.w500,
                                 color: p.textMuted,
                               ),
@@ -479,20 +524,20 @@ class _Side extends StatelessWidget {
                 height: 34,
                 child: Row(
                   children: [
-                    Icon(Icons.schedule_outlined, size: 14.5, color: p.textMuted),
+                    Icon(Icons.schedule_outlined, size: 15, color: p.textMuted),
                     const SizedBox(width: 6),
                     RepaintBoundary(
                       child: LiveClock(
                         style: AppText.ui(
-                          size: 13.5,
+                          size: 14,
                           weight: FontWeight.w500,
                           color: p.textMuted,
                         ),
                       ),
                     ),
                     Text(
-                      '  ·  my local time',
-                      style: AppText.ui(size: 12.5, color: p.textFaint),
+                      '  my local time',
+                      style: AppText.ui(size: 13, color: p.textFaint),
                     ),
                   ],
                 ),
@@ -508,8 +553,8 @@ class _Side extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Dot(p.shipped, size: 7, pulse: true),
-                  const SizedBox(width: 9),
+                  Dot(p.shipped),
+                  const SizedBox(width: 8),
                   Text(
                     'Currently open to',
                     style: AppText.ui(
@@ -533,7 +578,7 @@ class _Side extends StatelessWidget {
               Text(
                 'Supply chain, ERP and AI products a specialty. Full-time, '
                 'hybrid or remote. Available now.',
-                style: AppText.ui(size: 13.5, color: p.textMuted, height: 1.55),
+                style: AppText.ui(size: 14, color: p.textMuted, height: 1.55),
               ),
               const SizedBox(height: 14),
               OutlinedButton.icon(

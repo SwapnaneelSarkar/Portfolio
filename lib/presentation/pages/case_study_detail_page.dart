@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
 import 'package:portfolio/presentation/ui/page_body.dart';
@@ -44,23 +45,8 @@ class CaseStudyDetailPage extends StatelessWidget {
     return PageBody(
       maxWidth: 760,
       children: [
-        DocCover(study: study, height: mobile ? 150 : 200, rounded: true),
+        _HoverCover(study: study, height: mobile ? 150 : 200),
         const SizedBox(height: 28),
-        Row(
-          children: [
-            Icon(Icons.description_outlined, size: 15, color: p.docs),
-            const SizedBox(width: 6),
-            Text(
-              'Case study',
-              style: AppText.ui(
-                size: 13,
-                weight: FontWeight.w600,
-                color: p.docs,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
         Semantics(
           header: true,
           child: Text(
@@ -91,7 +77,7 @@ class CaseStudyDetailPage extends StatelessWidget {
         const SizedBox(height: 24),
         Text(
           study.summary,
-          style: AppText.ui(size: 16.5, color: p.text, height: 1.75),
+          style: AppText.ui(size: 16, color: p.text, height: 1.75),
         ),
         const SizedBox(height: 28),
         Wrap(
@@ -129,6 +115,35 @@ class CaseStudyDetailPage extends StatelessWidget {
   }
 }
 
+/// The cover on its own page, where nothing around it supplies the hover.
+class _HoverCover extends StatefulWidget {
+  final CaseStudyEntry study;
+  final double height;
+
+  const _HoverCover({required this.study, required this.height});
+
+  @override
+  State<_HoverCover> createState() => _HoverCoverState();
+}
+
+class _HoverCoverState extends State<_HoverCover> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: DocCover(
+        study: widget.study,
+        height: widget.height,
+        rounded: true,
+        hovered: _hovered,
+      ),
+    );
+  }
+}
+
 class _DocRow extends StatelessWidget {
   final CaseStudyEntry study;
 
@@ -142,15 +157,14 @@ class _DocRow extends StatelessWidget {
       isLink: true,
       semanticLabel: 'Case study: ${study.title}',
       builder: (context, s) => AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
+        duration: AppMotion.fast,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: s.hovered ? p.sunken : null,
-          border: focusOutline(context, s.focused),
         ),
         child: Row(
           children: [
-            Icon(Icons.description_outlined, size: 16, color: p.docs),
+            Icon(Icons.description_outlined, size: 16, color: p.textMuted),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

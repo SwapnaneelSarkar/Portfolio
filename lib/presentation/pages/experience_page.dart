@@ -58,8 +58,8 @@ class _ExperiencePageState extends State<ExperiencePage> {
       if (target == null || !mounted) return;
       Scrollable.ensureVisible(
         target,
-        duration: AppMotion.scaled(context, const Duration(milliseconds: 380)),
-        curve: Curves.easeOutCubic,
+        duration: AppMotion.scaled(context, AppMotion.reveal),
+        curve: AppMotion.enter,
         alignment: 0.04,
       );
     });
@@ -141,7 +141,7 @@ class _RoleCard extends StatelessWidget {
   });
 
   static final _figurePattern = RegExp(
-    r'([\$₹][\d,]+[kKLM]?\+?|\d+[\d,]*(?:–\d+[\d,]*)?\s?(?:lakhs?/year|lakhs?|L/year|L\b|%|\+)|\b\d+\+|\b0 to 1\b)',
+    r'([\$₹][\d,]+(?:–[\d,]+)?\s?(?:lakhs|[kKLM])?\+?|\d+[\d,]*(?:–\d+[\d,]*)?\s?(?:lakhs?/year|lakhs?|L/year|L\b|%|\+)|\b\d+\+|\b0 to 1\b)',
   );
 
   /// Dim prose, bright numbers: the figures are what a skim should catch.
@@ -167,7 +167,6 @@ class _RoleCard extends StatelessWidget {
     final p = context.palette;
     final mobile = AppLayout.isMobile(context);
     final color = isProductRole(role) ? p.accent : p.info;
-    final dots = [p.accent, p.docs, p.info, p.shipped];
     final inset = mobile ? 16.0 : 22.0;
     final count = role.responsibilities.length;
 
@@ -178,7 +177,7 @@ class _RoleCard extends StatelessWidget {
 
     final chevron = AnimatedRotation(
       duration: AppMotion.base,
-      curve: Curves.easeOutCubic,
+      curve: AppMotion.enter,
       turns: expanded ? 0.5 : 0,
       child: Icon(Icons.expand_more, size: 18, color: p.textFaint),
     );
@@ -193,7 +192,6 @@ class _RoleCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: s.hovered ? p.sunken.withValues(alpha: 0.6) : Colors.transparent,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
-          border: focusOutline(context, s.focused),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,7 +206,7 @@ class _RoleCard extends StatelessWidget {
               ),
               child: Text(
                 role.company.characters.first,
-                style: AppText.display(size: 17, color: color, letterSpacing: 0),
+                style: AppText.display(size: 17, color: p.ink(color), letterSpacing: 0),
               ),
             ),
             const SizedBox(width: 14),
@@ -241,7 +239,7 @@ class _RoleCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '${role.company} · ${role.location}',
-                    style: AppText.ui(size: 13.5, color: p.textMuted),
+                    style: AppText.ui(size: 14, color: p.textMuted),
                   ),
                   if (mobile) ...[const SizedBox(height: 4), period],
                 ],
@@ -268,20 +266,13 @@ class _RoleCard extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 9, right: 12),
-                    child: Container(
-                      width: 4,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: p.textFaint,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                    child: Dot(p.textFaint, size: 4),
                   ),
                   Expanded(
                     child: Text.rich(
                       TextSpan(children: _withFigures(r, p)),
                       style: AppText.ui(
-                        size: 14.5,
+                        size: 15,
                         color: p.textMuted,
                         height: 1.6,
                       ),
@@ -295,7 +286,7 @@ class _RoleCard extends StatelessWidget {
     );
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
+      duration: AppMotion.base,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: p.surface,
@@ -319,8 +310,7 @@ class _RoleCard extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      for (var i = 0; i < role.domains.length; i++)
-                        LabelChip(role.domains[i], dot: dots[i % dots.length]),
+                      for (final d in role.domains) LabelChip(d),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -343,8 +333,8 @@ class _RoleCard extends StatelessWidget {
           ),
           ClipRect(
             child: AnimatedSize(
-              duration: AppMotion.scaled(context, const Duration(milliseconds: 320)),
-              curve: Curves.easeOutCubic,
+              duration: AppMotion.scaled(context, AppMotion.base),
+              curve: AppMotion.enter,
               alignment: Alignment.topCenter,
               child: expanded
                   ? bullets

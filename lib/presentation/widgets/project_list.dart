@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/freight.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
@@ -31,7 +33,7 @@ class ProjectList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              height: 38,
+              height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               color: p.sunken,
               child: Row(
@@ -53,7 +55,7 @@ class ProjectList extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    'Click a row for details',
+                    'Select a row for details',
                     style: AppText.ui(size: 12, color: p.textFaint),
                   ),
                 ],
@@ -69,20 +71,17 @@ class ProjectList extends StatelessWidget {
                 onTap: onShowAll,
                 isLink: true,
                 builder: (context, s) => Container(
-                  height: 42,
+                  height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: s.hovered ? p.sunken : null,
-                    border: focusOutline(context, s.focused),
-                  ),
+                  color: s.hovered ? p.sunken : p.sunken.withValues(alpha: 0),
                   child: Row(
                     children: [
-                      Icon(Icons.add, size: 15, color: p.textFaint),
-                      const SizedBox(width: 10),
+                      Icon(Icons.add, size: 16, color: p.textFaint),
+                      const SizedBox(width: 8),
                       Text(
                         '$hidden more shipped',
                         style: AppText.ui(
-                          size: 13.5,
+                          size: 14,
                           weight: FontWeight.w500,
                           color: s.hovered ? p.text : p.textMuted,
                         ),
@@ -108,143 +107,80 @@ class _ProjectRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final url = project.projectUrl ?? project.githubUrl;
-    final shown = project.technologies.take(2).toList();
-    final extra = project.technologies.length - shown.length;
+
+    final title = Text(
+      project.title,
+      style: AppText.ui(size: 14, weight: FontWeight.w600, color: p.text),
+    );
+    final period = Text(
+      project.period ?? '',
+      style: AppText.mono(size: 12, color: p.textFaint),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 760;
+        final description = Text(
+          project.description,
+          maxLines: wide ? 2 : 3,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.ui(size: 14, color: p.textMuted, height: 1.5),
+        );
         return Pressable(
           onTap: () => showProjectSheet(context, project),
           semanticLabel: '${project.title}. ${project.description}',
           builder: (context, s) => AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
-            padding: EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: wide ? 0 : 12,
-            ),
-            constraints: BoxConstraints(minHeight: wide ? 48 : 0),
-            decoration: BoxDecoration(
-              color: s.hovered ? p.sunken : null,
-              border: focusOutline(context, s.focused),
-            ),
+            duration: AppMotion.fast,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            color: s.hovered ? p.sunken : p.sunken.withValues(alpha: 0),
             child: wide
                 ? Row(
-                    children: [
-                      const StatusIcon(StatusKind.shipped),
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 196,
-                        child: Text(
-                          project.title,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.ui(
-                            size: 14,
-                            weight: FontWeight.w600,
-                            color: p.text,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          project.description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.ui(size: 13.5, color: p.textMuted),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      for (final t in shown) ...[
-                        LabelChip(t),
-                        const SizedBox(width: 6),
-                      ],
-                      if (extra > 0)
-                        Text(
-                          '+$extra',
-                          style: AppText.mono(size: 11.5, color: p.textFaint),
-                        ),
-                      const SizedBox(width: 14),
-                      SizedBox(
-                        width: 36,
-                        child: Text(
-                          project.period,
-                          style: AppText.mono(size: 12, color: p.textFaint),
-                        ),
-                      ),
-                      if (url != null)
-                        IconButton(
-                          onPressed: () => openExternal(url),
-                          tooltip: projectLinkLabel(url),
-                          icon: Icon(projectLinkIcon(url), size: 15),
-                        )
-                      else
-                        const SizedBox(width: 34),
-                    ],
-                  )
-                : Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 3),
-                        child: StatusIcon(StatusKind.shipped),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, right: 12),
+                        child: FreightMark(project),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    project.title,
-                                    style: AppText.ui(
-                                      size: 14.5,
-                                      weight: FontWeight.w600,
-                                      color: p.text,
-                                    ),
-                                  ),
+                      SizedBox(width: 188, child: title),
+                      Expanded(child: description),
+                      const SizedBox(width: 32),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: period,
+                      ),
+                      const SizedBox(width: 8),
+                      // Pulled up so the icon, not its hit area, sits on the
+                      // title's line.
+                      Transform.translate(
+                        offset: const Offset(0, -7),
+                        child: SizedBox(
+                          width: 34,
+                          height: 34,
+                          child: url == null
+                              ? null
+                              : IconButton(
+                                  onPressed: () => openExternal(url),
+                                  tooltip: projectLinkLabel(url),
+                                  icon: Icon(projectLinkIcon(url), size: 16),
                                 ),
-                                Text(
-                                  project.period,
-                                  style: AppText.mono(
-                                    size: 12,
-                                    color: p.textFaint,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              project.description,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.ui(
-                                size: 13.5,
-                                color: p.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                for (final t in shown) LabelChip(t),
-                                if (extra > 0)
-                                  Text(
-                                    '+$extra',
-                                    style: AppText.mono(
-                                      size: 11.5,
-                                      color: p.textFaint,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
                         ),
                       ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          FreightMark(project),
+                          const SizedBox(width: 10),
+                          Expanded(child: title),
+                          const SizedBox(width: 12),
+                          period,
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      description,
                     ],
                   ),
           ),

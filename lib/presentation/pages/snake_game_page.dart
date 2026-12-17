@@ -1,626 +1,292 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
-import 'dart:async';
-import 'dart:math';
+import 'package:portfolio/presentation/pages/game_frame.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum _Phase { ready, running, paused, over }
+
+const _up = Point(0, -1);
+const _down = Point(0, 1);
+const _left = Point(-1, 0);
+const _right = Point(1, 0);
+
+/// The hidden game. It waits for the first key or swipe before moving.
 class SnakeGamePage extends StatefulWidget {
-  const SnakeGamePage({Key? key}) : super(key: key);
+  const SnakeGamePage({super.key});
 
   @override
   State<SnakeGamePage> createState() => _SnakeGamePageState();
 }
 
 class _SnakeGamePageState extends State<SnakeGamePage> {
-  static const int _gridSize = 20;
-  static const double _cellSize = 15.0;
-  
-  List<Offset> _snake = [];
-  Offset? _food;
-  Direction _direction = Direction.right;
-  Direction _nextDirection = Direction.right;
+  static const _grid = 20;
+  static const _bestKey = 'snake_high_score';
+  static final _random = Random();
+
+  static final _keys = {
+    LogicalKeyboardKey.arrowUp: _up,
+    LogicalKeyboardKey.keyW: _up,
+    LogicalKeyboardKey.arrowDown: _down,
+    LogicalKeyboardKey.keyS: _down,
+    LogicalKeyboardKey.arrowLeft: _left,
+    LogicalKeyboardKey.keyA: _left,
+    LogicalKeyboardKey.arrowRight: _right,
+    LogicalKeyboardKey.keyD: _right,
+  };
+
+  var _phase = _Phase.ready;
+  var _snake = <Point<int>>[];
+  var _food = const Point(0, 0);
+  var _heading = _right;
+  var _next = _right;
+  var _score = 0;
+  var _best = 0;
+  Offset _drag = Offset.zero;
   Timer? _timer;
-  int _score = 0;
-  int _highScore = 0;
-  bool _isGameOver = false;
-  bool _isPaused = false;
-  double _swipeStartX = 0;
-  double _swipeStartY = 0;
-  late final FocusNode _focusNode;
 
   @override
   void initState() {
     super.initState();
-    _focusNode = FocusNode();
-    HardwareKeyboard.instance.addHandler(_handleHardwareKey);
-    _loadHighScore();
-    _initGame();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _focusNode.requestFocus();
-    });
-  }
-  
-  Future<void> _loadHighScore() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _highScore = prefs.getInt('snake_high_score') ?? 0;
-    });
-  }
-  
-  Future<void> _saveHighScore() async {
-    if (_score > _highScore) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('snake_high_score', _score);
-      setState(() {
-        _highScore = _score;
-      });
-    }
-  }
-  
-  void _initGame() {
-    // Initialize snake at the center of the grid
-    final center = Offset(
-      (_gridSize / 2).floor().toDouble(),
-      (_gridSize / 2).floor().toDouble(),
-    );
-    
-    _snake = [
-      center,
-      Offset(center.dx - 1, center.dy),
-      Offset(center.dx - 2, center.dy),
-    ];
-    
-    _direction = Direction.right;
-    _nextDirection = Direction.right;
-    _score = 0;
-    _isGameOver = false;
-    _isPaused = false;
-    
-    // Generate initial food
-    _generateFood();
-    
-    // Start the game loop
-    _startGameLoop();
-  }
-  
-  void _startGameLoop() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
-      if (!_isPaused && !_isGameOver) {
-        _updateGame();
-      }
-    });
-  }
-  
-  void _generateFood() {
-    final random = Random();
-    Offset newFood;
-    
-    // Generate food at a random position that is not occupied by the snake
-    do {
-      newFood = Offset(
-        random.nextInt(_gridSize).toDouble(),
-        random.nextInt(_gridSize).toDouble(),
-      );
-    } while (_snake.contains(newFood));
-    
-    setState(() {
-      _food = newFood;
-    });
-  }
-  
-  void _updateGame() {
-    setState(() {
-      // Update direction
-      _direction = _nextDirection;
-      
-      // Calculate new head position
-      final head = _snake.first;
-      Offset newHead;
-      
-      switch (_direction) {
-        case Direction.up:
-          newHead = Offset(head.dx, head.dy - 1);
-          break;
-        case Direction.right:
-          newHead = Offset(head.dx + 1, head.dy);
-          break;
-        case Direction.down:
-          newHead = Offset(head.dx, head.dy + 1);
-          break;
-        case Direction.left:
-          newHead = Offset(head.dx - 1, head.dy);
-          break;
-      }
-      
-      // Check for collisions with walls
-      if (newHead.dx < 0 || newHead.dx >= _gridSize || newHead.dy < 0 || newHead.dy >= _gridSize) {
-        _gameOver();
-        return;
-      }
-      
-      // Check for collisions with self
-      if (_snake.contains(newHead)) {
-        _gameOver();
-        return;
-      }
-      
-      // Move the snake
-      _snake.insert(0, newHead);
-      
-      // Check if the snake ate the food
-      if (newHead == _food) {
-        _score++;
-        _generateFood();
-      } else {
-        _snake.removeLast();
-      }
-    });
-  }
-  
-  void _gameOver() {
-    setState(() {
-      _isGameOver = true;
-    });
-    _timer?.cancel();
-    _saveHighScore();
-  }
-  
-  void _onDirectionChange(Direction newDirection) {
-    // Prevent 180-degree turns
-    if ((_direction == Direction.up && newDirection == Direction.down) ||
-        (_direction == Direction.down && newDirection == Direction.up) ||
-        (_direction == Direction.left && newDirection == Direction.right) ||
-        (_direction == Direction.right && newDirection == Direction.left)) {
-      return;
-    }
-    
-    setState(() {
-      _nextDirection = newDirection;
-    });
-  }
-  
-  void _togglePause() {
-    setState(() {
-      _isPaused = !_isPaused;
-    });
-  }
-  
-  void _handleSwipeStart(DragStartDetails details) {
-    _swipeStartX = details.globalPosition.dx;
-    _swipeStartY = details.globalPosition.dy;
-  }
-  
-  void _handleSwipeUpdate(DragUpdateDetails details) {
-    final dx = details.globalPosition.dx - _swipeStartX;
-    final dy = details.globalPosition.dy - _swipeStartY;
-    
-    // Determine the swipe direction based on the larger delta
-    if (dx.abs() > dy.abs()) {
-      // Horizontal swipe
-      if (dx > 0) {
-        _onDirectionChange(Direction.right);
-      } else {
-        _onDirectionChange(Direction.left);
-      }
-    } else {
-      // Vertical swipe
-      if (dy > 0) {
-        _onDirectionChange(Direction.down);
-      } else {
-        _onDirectionChange(Direction.up);
-      }
-    }
-    
-    // Reset the start position for the next swipe
-    _swipeStartX = details.globalPosition.dx;
-    _swipeStartY = details.globalPosition.dy;
-  }
-  
-  bool _handleHardwareKey(KeyEvent event) {
-    if (event is! KeyDownEvent || _isGameOver) {
-      return false;
-    }
-
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.arrowUp ||
-        key == LogicalKeyboardKey.keyW) {
-      _onDirectionChange(Direction.up);
-      return true;
-    }
-    if (key == LogicalKeyboardKey.arrowDown ||
-        key == LogicalKeyboardKey.keyS) {
-      _onDirectionChange(Direction.down);
-      return true;
-    }
-    if (key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.keyA) {
-      _onDirectionChange(Direction.left);
-      return true;
-    }
-    if (key == LogicalKeyboardKey.arrowRight ||
-        key == LogicalKeyboardKey.keyD) {
-      _onDirectionChange(Direction.right);
-      return true;
-    }
-    if (key == LogicalKeyboardKey.space) {
-      _togglePause();
-      return true;
-    }
-    return false;
+    HardwareKeyboard.instance.addHandler(_onKey);
+    _reset();
+    _loadBest();
   }
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _timer?.cancel();
-    _focusNode.dispose();
     super.dispose();
   }
-  
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundDark,
-      appBar: AppBar(
-        title: const Text('Snake Game'),
-        backgroundColor: AppColors.backgroundLight,
-        actions: [
-          IconButton(
-            icon: Icon(_isPaused ? Icons.play_arrow : Icons.pause),
-            onPressed: _togglePause,
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _initGame,
-          ),
-        ],
-      ),
-      body: Focus(
-        focusNode: _focusNode,
-        autofocus: true,
-        child: GestureDetector(
-          onTap: () => _focusNode.requestFocus(),
-          onPanStart: _handleSwipeStart,
-          onPanUpdate: _handleSwipeUpdate,
-          child: Column(
-          children: [
-            // Game stats
-            Container(
-              padding: const EdgeInsets.all(16),
-              margin: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.cardBackground,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.accentPrimary.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildStatItem('Score', _score.toString(), Icons.star, AppColors.accentPrimary),
-                  _buildStatItem('High Score', _highScore.toString(), Icons.emoji_events, AppColors.accentSecondary),
-                ],
-              ),
-            ),
-            
-            // Game board
-            Expanded(
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Container(
-                    margin: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBackground,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.accentSecondary,
-                        width: 2,
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: CustomPaint(
-                        painter: SnakeGamePainter(
-                          snake: _snake,
-                          food: _food,
-                          gridSize: _gridSize,
-                          cellSize: _cellSize,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Use arrow keys or WASD · Space to pause · Tap board to focus',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textSecondary.withValues(alpha: 0.9),
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.all(16),
-              margin: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildControlButton(
-                        Icons.arrow_upward,
-                        () => _onDirectionChange(Direction.up),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildControlButton(
-                        Icons.arrow_back,
-                        () => _onDirectionChange(Direction.left),
-                      ),
-                      const SizedBox(width: 60),
-                      _buildControlButton(
-                        Icons.arrow_forward,
-                        () => _onDirectionChange(Direction.right),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildControlButton(
-                        Icons.arrow_downward,
-                        () => _onDirectionChange(Direction.down),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            
-            // Game over message
-            if (_isGameOver)
-              Container(
-                padding: const EdgeInsets.all(16),
-                margin: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.accentTertiary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.accentTertiary,
-                    width: 2,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'Game Over',
-                      style: TextStyle(
-                        color: AppColors.accentTertiary,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Your score: $_score',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _initGame,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentTertiary,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      ),
-                      child: const Text('Play Again'),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        ),
-      ),
-    );
-  }
 
-  Widget _buildStatItem(String label, String value, IconData icon, Color color) {
-    return Column(
-      children: [
-        Icon(
-          icon,
-          color: color,
-          size: 24,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(
-            color: color,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-  
-  Widget _buildControlButton(IconData icon, VoidCallback onPressed) {
-    return Container(
-      margin: const EdgeInsets.all(8),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accentPrimary,
-          shape: const CircleBorder(),
-          padding: const EdgeInsets.all(16),
-        ),
-        child: Icon(
-          icon,
-          color: Colors.white,
-          size: 24,
-        ),
-      ),
-    );
-  }
-}
-
-enum Direction {
-  up,
-  right,
-  down,
-  left,
-}
-
-class SnakeGamePainter extends CustomPainter {
-  final List<Offset> snake;
-  final Offset? food;
-  final int gridSize;
-  final double cellSize;
-  
-  SnakeGamePainter({
-    required this.snake,
-    required this.food,
-    required this.gridSize,
-    required this.cellSize,
-  });
-  
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cellWidth = size.width / gridSize;
-    final cellHeight = size.height / gridSize;
-    
-    // Draw grid lines
-    final gridPaint = Paint()
-      ..color = AppColors.backgroundLight
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5;
-    
-    for (int i = 0; i <= gridSize; i++) {
-      // Vertical lines
-      canvas.drawLine(
-        Offset(i * cellWidth, 0),
-        Offset(i * cellWidth, size.height),
-        gridPaint,
-      );
-      
-      // Horizontal lines
-      canvas.drawLine(
-        Offset(0, i * cellHeight),
-        Offset(size.width, i * cellHeight),
-        gridPaint,
-      );
+  Future<void> _loadBest() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (mounted) setState(() => _best = prefs.getInt(_bestKey) ?? 0);
+    } catch (_) {
+      // Storage blocked (private window): the best score lasts the visit.
     }
-    
-    // Draw food
-    if (food != null) {
-      final foodPaint = Paint()
-        ..color = AppColors.accentTertiary
-        ..style = PaintingStyle.fill;
-      
-      canvas.drawCircle(
-        Offset(
-          (food!.dx + 0.5) * cellWidth,
-          (food!.dy + 0.5) * cellHeight,
-        ),
-        min(cellWidth, cellHeight) * 0.4,
-        foodPaint,
-      );
-    }
-    
-    // Draw snake
-    for (int i = 0; i < snake.length; i++) {
-      final segment = snake[i];
-      final isHead = i == 0;
-      
-      final snakePaint = Paint()
-        ..style = PaintingStyle.fill;
-      
-      if (isHead) {
-        snakePaint.color = AppColors.accentPrimary;
-      } else {
-        // Gradient from primary to secondary color
-        final t = i / snake.length;
-        snakePaint.color = Color.lerp(
-          AppColors.accentPrimary,
-          AppColors.accentSecondary,
-          t,
-        )!;
+  }
+
+  Future<void> _saveBest() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_bestKey, _best);
+    } catch (_) {}
+  }
+
+  void _reset() {
+    _timer?.cancel();
+    const c = _grid ~/ 2;
+    _snake = const [Point(c, c), Point(c - 1, c), Point(c - 2, c)];
+    _heading = _next = _right;
+    _score = 0;
+    _food = _freeCell();
+    _phase = _Phase.ready;
+  }
+
+  Point<int> _freeCell() {
+    Point<int> cell;
+    do {
+      cell = Point(_random.nextInt(_grid), _random.nextInt(_grid));
+    } while (_snake.contains(cell));
+    return cell;
+  }
+
+  void _run() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(milliseconds: 140), (_) => _tick());
+    setState(() => _phase = _Phase.running);
+  }
+
+  void _pause() {
+    _timer?.cancel();
+    setState(() => _phase = _Phase.paused);
+  }
+
+  void _tick() {
+    setState(() {
+      _heading = _next;
+      final head = _snake.first + _heading;
+      final eats = head == _food;
+      // The tail moves out of the way unless this step grows the snake.
+      final body = eats ? _snake : _snake.sublist(0, _snake.length - 1);
+      final out =
+          head.x < 0 || head.y < 0 || head.x >= _grid || head.y >= _grid;
+      if (out || body.contains(head)) {
+        _timer?.cancel();
+        _phase = _Phase.over;
+        if (_score > _best) {
+          _best = _score;
+          _saveBest();
+        }
+        return;
       }
-      
-      final rect = Rect.fromLTWH(
-        segment.dx * cellWidth,
-        segment.dy * cellHeight,
-        cellWidth,
-        cellHeight,
-      );
-      
-      // Draw rounded rectangle for the snake segments
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-        snakePaint,
-      );
-      
-      // Draw eyes for the head
-      if (isHead) {
-        final eyePaint = Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.fill;
-        
-        final eyeSize = min(cellWidth, cellHeight) * 0.15;
-        
-        // Left eye
-        canvas.drawCircle(
-          Offset(
-            (segment.dx + 0.3) * cellWidth,
-            (segment.dy + 0.3) * cellHeight,
-          ),
-          eyeSize,
-          eyePaint,
-        );
-        
-        // Right eye
-        canvas.drawCircle(
-          Offset(
-            (segment.dx + 0.7) * cellWidth,
-            (segment.dy + 0.3) * cellHeight,
-          ),
-          eyeSize,
-          eyePaint,
-        );
+      _snake = [head, ...body];
+      if (eats) {
+        _score++;
+        _food = _freeCell();
       }
+    });
+  }
+
+  void _steer(Point<int> to) {
+    if (_phase == _Phase.over) return;
+    // The snake can't turn back on itself.
+    if (to + _heading != const Point(0, 0)) _next = to;
+    if (_phase != _Phase.running) _run();
+  }
+
+  void _primary() {
+    switch (_phase) {
+      case _Phase.running:
+        _pause();
+      case _Phase.over:
+        _reset();
+        _run();
+      case _Phase.ready || _Phase.paused:
+        _run();
     }
   }
-  
-  @override
-  bool shouldRepaint(covariant SnakeGamePainter oldDelegate) {
+
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (event.logicalKey == LogicalKeyboardKey.space) {
+      _primary();
+      return true;
+    }
+    final to = _keys[event.logicalKey];
+    if (to == null) return false;
+    _steer(to);
     return true;
   }
+
+  void _onDrag(DragUpdateDetails d) {
+    _drag += d.delta;
+    if (_drag.distance < 18) return;
+    _steer(
+      _drag.dx.abs() > _drag.dy.abs()
+          ? (_drag.dx > 0 ? _right : _left)
+          : (_drag.dy > 0 ? _down : _up),
+    );
+    _drag = Offset.zero;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return GameFrame(
+      title: 'Snake',
+      stats: [('Score', '$_score'), ('Best', '$_best')],
+      hint: 'Arrow keys, WASD or swipe to steer. Space to pause.',
+      onRestart: () => setState(_reset),
+      other: ('Try the memory game', '/memory'),
+      board: GestureDetector(
+        onPanStart: (_) => _drag = Offset.zero,
+        onPanUpdate: _onDrag,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: p.borderStrong),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CustomPaint(
+                painter: _BoardPainter(
+                  snake: _snake,
+                  food: _food,
+                  grid: _grid,
+                  body: p.accent,
+                  foodColor: p.shipped,
+                  line: p.border,
+                ),
+              ),
+              switch (_phase) {
+                _Phase.running => const SizedBox(),
+                _Phase.ready => BoardMessage(
+                    title: 'You found it',
+                    detail: 'Press an arrow key or swipe to begin.',
+                    action: 'Start',
+                    onAction: _primary,
+                  ),
+                _Phase.paused => BoardMessage(
+                    title: 'Paused',
+                    action: 'Resume',
+                    onAction: _primary,
+                  ),
+                _Phase.over => BoardMessage(
+                    title: 'Game over',
+                    detail: _score > 0 && _score == _best
+                        ? 'You scored $_score, your best so far.'
+                        : 'You scored $_score.',
+                    action: 'Play again',
+                    onAction: _primary,
+                  ),
+              },
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BoardPainter extends CustomPainter {
+  final List<Point<int>> snake;
+  final Point<int> food;
+  final int grid;
+  final Color body;
+  final Color foodColor;
+  final Color line;
+
+  _BoardPainter({
+    required this.snake,
+    required this.food,
+    required this.grid,
+    required this.body,
+    required this.foodColor,
+    required this.line,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.width / grid;
+    final lines = Paint()
+      ..color = line
+      ..strokeWidth = 0.5;
+    for (var i = 1; i < grid; i++) {
+      canvas
+        ..drawLine(Offset(i * cell, 0), Offset(i * cell, size.height), lines)
+        ..drawLine(Offset(0, i * cell), Offset(size.width, i * cell), lines);
+    }
+    canvas.drawCircle(
+      Offset((food.x + 0.5) * cell, (food.y + 0.5) * cell),
+      cell * 0.34,
+      Paint()..color = foodColor,
+    );
+    for (var i = 0; i < snake.length; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(snake[i].x * cell, snake[i].y * cell, cell, cell)
+              .deflate(1),
+          const Radius.circular(4),
+        ),
+        Paint()..color = i == 0 ? body : body.withValues(alpha: 0.7),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BoardPainter old) =>
+      old.snake != snake || old.food != food;
 }

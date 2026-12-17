@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
+import 'package:portfolio/core/theme/freight.dart';
+import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 import 'package:portfolio/presentation/ui/page_body.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
+import 'package:portfolio/presentation/widgets/flagship_panel.dart';
 import 'package:portfolio/presentation/widgets/project_list.dart';
 import 'package:portfolio/presentation/widgets/project_sheet.dart';
 import 'package:portfolio/presentation/widgets/responsive_grid.dart';
@@ -24,19 +27,40 @@ class _ProjectsPageState extends State<ProjectsPage> {
     const projects = PortfolioContent.projects;
     return PageBody(
       children: [
-        PageHeader(
+        const PageHeader(
           title: 'Projects',
           description: 'Each of these started as an ambiguous problem. I owned '
-              'the product decisions, scoped the MVP, and shipped. '
-              '${projects.length} products, from AI voice platforms to '
-              'developer tools.',
-          trailing: _ViewSwitch(
-            value: _view,
-            onChanged: (v) => setState(() => _view = v),
-          ),
+              'the product decisions, scoped the MVP, and shipped.',
+        ),
+        SectionTitle(
+          PortfolioContent.flagship.title,
+          description: 'The lead project: an AI layer over an existing ERP, '
+              'with a person in control.',
+        ),
+        const FlagshipPanel(),
+        SizedBox(height: AppLayout.isMobile(context) ? 48 : 64),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          runSpacing: 4,
+          children: [
+            SectionTitle(
+              'Shipped products',
+              count: '${projects.length}',
+              description: 'From AI voice agents to developer tools.',
+              compact: true,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _ViewSwitch(
+                value: _view,
+                onChanged: (v) => setState(() => _view = v),
+              ),
+            ),
+          ],
         ),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 150),
+          duration: AppMotion.fast,
           child: _view == _View.list
               ? const ProjectList(projects: projects)
               : const _Board(projects: projects),
@@ -60,16 +84,15 @@ class _ViewSwitch extends StatelessWidget {
       return Pressable(
         onTap: () => onChanged(v),
         semanticLabel: '$label view${on ? ', selected' : ''}',
+        focusRadius: 6,
         builder: (context, s) => AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: AppMotion.fast,
           height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: on ? p.surface : (s.hovered ? p.hover : Colors.transparent),
             borderRadius: BorderRadius.circular(6),
-            border: s.focused
-                ? Border.all(color: p.accent, width: 2)
-                : Border.all(color: on ? p.border : Colors.transparent),
+            border: Border.all(color: on ? p.border : Colors.transparent),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -120,7 +143,7 @@ class _Board extends StatelessWidget {
     final p = context.palette;
     final years = <String, List<ProjectEntry>>{};
     for (final project in projects) {
-      years.putIfAbsent(project.period, () => []).add(project);
+      years.putIfAbsent(project.period ?? '', () => []).add(project);
     }
     final ordered = years.entries.toList()
       ..sort((a, b) => b.key.compareTo(a.key));
@@ -193,9 +216,21 @@ class _BoardCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            project.title,
-            style: AppText.ui(size: 14, weight: FontWeight.w600, color: p.text),
+          Row(
+            children: [
+              FreightMark(project),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  project.title,
+                  style: AppText.ui(
+                    size: 14,
+                    weight: FontWeight.w600,
+                    color: p.text,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(
