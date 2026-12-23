@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/freight.dart';
 import 'package:portfolio/core/theme/motion.dart';
@@ -123,9 +124,9 @@ class _ViewSwitch extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          option(_View.list, Icons.view_agenda_outlined, 'List'),
+          option(_View.list, LucideIcons.rows2, 'List'),
           const SizedBox(width: 2),
-          option(_View.board, Icons.view_week_outlined, 'Board'),
+          option(_View.board, LucideIcons.columns3, 'Board'),
         ],
       ),
     );

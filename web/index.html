@@ -20,9 +20,8 @@
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <meta name="rating" content="general">
-  <meta name="theme-color" content="#0F3A42" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#081517" media="(prefers-color-scheme: dark)">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F2F2EF">
+  <meta name="color-scheme" content="light">
   <meta name="geo.region" content="IN-TG">
   <meta name="geo.placename" content="Hyderabad, India">
   <link rel="canonical" href="https://swapnaneel-portfolio.netlify.app/">
@@ -206,12 +205,12 @@
     /* ---- Boot screen: the app frame drawn in CSS, so the page loads once.
        Flutter mounts into the same shape and the overlay fades out. ---- */
     :root {
-      color-scheme: light dark;
-      --frame: #0F3A42; --page: #EFF5F4; --hero: #CDE3E0; --border: #D3E0DD; --bone: rgba(15,58,66,.13); --rail: rgba(237,245,243,.16); --accent: #FF8A52;
+      color-scheme: light;
+      --frame: #F2F2EF; --page: #FFFFFF; --hero: #F6F6F3; --border: #DEDED9; --bone: rgba(10,10,10,.08); --rail: rgba(10,10,10,.08); --accent: #0A0A0A;
     }
     html.dark {
       color-scheme: dark;
-      --frame: #081517; --page: #0C1C1F; --hero: #12353B; --border: #22393D; --bone: rgba(232,241,239,.1); --rail: rgba(232,241,239,.1); --accent: #FF7F45;
+      --frame: #0A0A0A; --page: #111111; --hero: #161616; --border: #2A2A2A; --bone: rgba(242,242,240,.1); --rail: rgba(242,242,240,.1); --accent: #FFD60A;
     }
     html, body { margin: 0; height: 100%; background: var(--frame); }
     #boot { position: fixed; inset: 0; z-index: 10; display: flex; background: var(--frame); transition: opacity .24s ease; }
@@ -241,14 +240,12 @@
   <script>
     // Match the boot screen to the theme the app will paint: the visitor's
     // saved choice (shared_preferences stores it as "flutter.theme_mode"),
-    // otherwise the OS setting.
+    // otherwise light.
     (function () {
       var pref = null;
       try { pref = localStorage.getItem('flutter.theme_mode'); } catch (e) {}
       if (pref) pref = pref.replace(/"/g, '');
-      var dark = pref === 'dark' ||
-        (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      if (dark) document.documentElement.classList.add('dark');
+      if (pref === 'dark') document.documentElement.classList.add('dark');
     })();
   </script>
 </head>

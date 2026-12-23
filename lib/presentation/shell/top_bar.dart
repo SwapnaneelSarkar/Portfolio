@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
@@ -57,7 +58,7 @@ class TopBar extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: openResume,
                   icon: const Icon(
-                    Icons.file_download_outlined,
+                    LucideIcons.download,
                     size: 16,
                   ),
                   label: const Text('Resume'),
@@ -80,7 +81,7 @@ class TopBar extends StatelessWidget {
       height: AppLayout.topBarHeight,
       padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 16),
       decoration: BoxDecoration(
-        // On small screens this is the only petrol the frame gets to show.
+        // On small screens this is the only ink the frame gets to show.
         color: compact ? p.frame : p.page,
         border: Border(bottom: BorderSide(color: p.border)),
       ),
@@ -90,7 +91,7 @@ class TopBar extends StatelessWidget {
             IconButton(
               onPressed: onMenu,
               tooltip: 'Open menu',
-              icon: const Icon(Icons.menu),
+              icon: const Icon(LucideIcons.menu),
             ),
             const SizedBox(width: 4),
           ],
@@ -108,7 +109,7 @@ class TopBar extends StatelessWidget {
             IconButton(
               onPressed: onSearch,
               tooltip: 'Search (${Nav.searchShortcut})',
-              icon: const Icon(Icons.search),
+              icon: const Icon(LucideIcons.search),
             ),
           if (compact)
             IconButton(
@@ -117,7 +118,7 @@ class TopBar extends StatelessWidget {
                   .toggle(dark ? Brightness.dark : Brightness.light),
               tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
               icon: Icon(
-                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                dark ? LucideIcons.sun : LucideIcons.moon,
               ),
             ),
           if (!mobile && !compact) actions,
@@ -144,7 +145,7 @@ class _Breadcrumbs extends StatelessWidget {
             if (i > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Icon(Icons.chevron_right, size: 15, color: p.textFaint),
+                child: Icon(LucideIcons.chevronRight, size: 15, color: p.textFaint),
               ),
             if (crumbs[i].$2 != null)
               InlineLink(

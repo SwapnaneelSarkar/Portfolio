@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:portfolio/assets.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/motion.dart';
@@ -104,7 +105,7 @@ class EducationPage extends StatelessWidget {
                           border: Border.all(color: p.border),
                         ),
                         child: Icon(
-                          Icons.school_outlined,
+                          LucideIcons.graduationCap,
                           size: 18,
                           color: p.textMuted,
                         ),
@@ -224,7 +225,7 @@ class _CertRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.verified_outlined, size: 17, color: p.shipped),
+            Icon(LucideIcons.badgeCheck, size: 17, color: p.shipped),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -263,7 +264,7 @@ class _CertRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(Icons.north_east, size: 13, color: p.textFaint),
+                        Icon(LucideIcons.arrowUpRight, size: 13, color: p.textFaint),
                       ],
                     ),
             ),

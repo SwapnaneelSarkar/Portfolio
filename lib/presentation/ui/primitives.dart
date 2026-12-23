@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:portfolio/assets.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/motion.dart';
@@ -422,7 +423,7 @@ class SectionTitle extends StatelessWidget {
                     children: [
                       Text(actionLabel!),
                       const SizedBox(width: 4),
-                      const Icon(Icons.arrow_forward, size: 14),
+                      const Icon(LucideIcons.arrowRight, size: 14),
                     ],
                   ),
                 ),
@@ -470,6 +471,9 @@ class Avatar extends StatelessWidget {
   final double size;
   final double radius;
 
+  /// Hazard yellow behind the cutout, in both themes.
+  static const tile = Color(0xFFFFD400);
+
   const Avatar({super.key, this.size = 28, this.radius = 7});
 
   @override
@@ -480,11 +484,7 @@ class Avatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFFB27F), Color(0xFFE4531B)],
-        ),
+        color: tile,
       ),
       child: Image.asset(
         Assets.avatarCutout,

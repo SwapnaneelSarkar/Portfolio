@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
@@ -205,7 +206,7 @@ class _PaletteState extends State<_Palette> {
                     decoration: InputDecoration(
                       filled: false,
                       hintText: 'Search pages, projects, case studies…',
-                      prefixIcon: Icon(Icons.search, color: p.textFaint),
+                      prefixIcon: Icon(LucideIcons.search, color: p.textFaint),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,

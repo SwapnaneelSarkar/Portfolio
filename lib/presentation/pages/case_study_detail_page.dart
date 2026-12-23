@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/motion.dart';
@@ -86,7 +87,7 @@ class CaseStudyDetailPage extends StatelessWidget {
           children: [
             FilledButton.icon(
               onPressed: () => openExternal(study.externalUrl),
-              icon: const Icon(Icons.north_east, size: 15),
+              icon: const Icon(LucideIcons.arrowUpRight, size: 15),
               label: const Text('Open the full deck'),
             ),
             OutlinedButton(
@@ -164,7 +165,7 @@ class _DocRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.description_outlined, size: 16, color: p.textMuted),
+            Icon(LucideIcons.fileText, size: 16, color: p.textMuted),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -187,7 +188,7 @@ class _DocRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward, size: 15, color: p.textFaint),
+            Icon(LucideIcons.arrowRight, size: 15, color: p.textFaint),
           ],
         ),
       ),

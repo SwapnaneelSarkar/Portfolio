@@ -23,7 +23,7 @@ class Freight {
 
   /// Lettering that reads on [paint]: dark on light containers, pale on dark.
   static Color lettering(Color paint) => paint.computeLuminance() > 0.24
-      ? const Color(0xFF12201F)
+      ? const Color(0xFF171A1F)
       : const Color(0xFFF6F3EA);
 }
 

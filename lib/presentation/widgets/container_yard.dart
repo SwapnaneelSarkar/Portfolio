@@ -7,6 +7,7 @@ import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/freight.dart';
 import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
+import 'package:portfolio/presentation/widgets/effects.dart';
 import 'package:portfolio/presentation/widgets/project_sheet.dart';
 
 /// The products as a stack of shipping containers, with the lead project on
@@ -114,27 +115,33 @@ class _ContainerYardState extends State<ContainerYard>
           child: LayoutBuilder(
             builder: (context, constraints) {
               final yard = _Yard(constraints.biggest);
-              return MouseRegion(
-                cursor: active == null
-                    ? MouseCursor.defer
-                    : SystemMouseCursors.click,
-                onHover: (e) => _point(yard.hit(e.localPosition, _slots)),
-                onExit: (_) => _point(null),
-                child: GestureDetector(
-                  onTapUp: (d) {
-                    final i = yard.hit(d.localPosition, _slots);
-                    if (i != null) showProjectSheet(context, _slots[i].project);
-                  },
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      size: Size.infinite,
-                      painter: _YardPainter(
-                        yard: yard,
-                        slots: _slots,
-                        arrive: _arrive,
-                        lift: _lift,
-                        ground: p.text,
-                        onOpen: (project) => showProjectSheet(context, project),
+              return CursorTilt(
+                child: MouseRegion(
+                  cursor:
+                      active == null
+                          ? MouseCursor.defer
+                          : SystemMouseCursors.click,
+                  onHover: (e) => _point(yard.hit(e.localPosition, _slots)),
+                  onExit: (_) => _point(null),
+                  child: GestureDetector(
+                    onTapUp: (d) {
+                      final i = yard.hit(d.localPosition, _slots);
+                      if (i != null) {
+                        showProjectSheet(context, _slots[i].project);
+                      }
+                    },
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _YardPainter(
+                          yard: yard,
+                          slots: _slots,
+                          arrive: _arrive,
+                          lift: _lift,
+                          ground: p.text,
+                          onOpen:
+                              (project) => showProjectSheet(context, project),
+                        ),
                       ),
                     ),
                   ),
@@ -157,9 +164,10 @@ class _ContainerYardState extends State<ContainerYard>
               ),
               children: [
                 TextSpan(
-                  text: active == null
-                      ? '\nPick one up to see what is inside'
-                      : '\n${active.status}${active.period == null ? '' : ', ${active.period}'}',
+                  text:
+                      active == null
+                          ? '\nPick one up to see what is inside'
+                          : '\n${active.status}${active.period == null ? '' : ', ${active.period}'}',
                   style: AppText.ui(size: 13, color: p.textMuted),
                 ),
               ],
@@ -187,8 +195,10 @@ class _Yard {
   final Offset origin;
 
   factory _Yard(Size size) {
-    final scale =
-        math.min(size.width / _bounds.width, size.height / _bounds.height);
+    final scale = math.min(
+      size.width / _bounds.width,
+      size.height / _bounds.height,
+    );
     return _Yard._(
       scale,
       Offset(size.width / 2, size.height / 2) - _bounds.center * scale,
@@ -207,25 +217,25 @@ class _Yard {
       Path()..addPolygon([a, b, c, d], true);
 
   static Path top(double x, double z) => _quad(
-        iso(x, 0, z + height),
-        iso(x + length, 0, z + height),
-        iso(x + length, width, z + height),
-        iso(x, width, z + height),
-      );
+    iso(x, 0, z + height),
+    iso(x + length, 0, z + height),
+    iso(x + length, width, z + height),
+    iso(x, width, z + height),
+  );
 
   static Path side(double x, double z) => _quad(
-        iso(x, width, z),
-        iso(x + length, width, z),
-        iso(x + length, width, z + height),
-        iso(x, width, z + height),
-      );
+    iso(x, width, z),
+    iso(x + length, width, z),
+    iso(x + length, width, z + height),
+    iso(x, width, z + height),
+  );
 
   static Path end(double x, double z) => _quad(
-        iso(x + length, 0, z),
-        iso(x + length, width, z),
-        iso(x + length, width, z + height),
-        iso(x + length, 0, z + height),
-      );
+    iso(x + length, 0, z),
+    iso(x + length, width, z),
+    iso(x + length, width, z + height),
+    iso(x + length, 0, z + height),
+  );
 
   /// Tested against the resting pose, so a lifted container can't slip out
   /// from under the pointer and flicker.
@@ -291,7 +301,8 @@ class _YardPainter extends CustomPainter {
         ((arrive.value - start) / 0.4).clamp(0.0, 1.0),
       );
       if (t == 0) continue;
-      final z = _Yard.zOf(slots[i]) + (1 - t) * 46 + lift[i].value * _Yard._raise;
+      final z =
+          _Yard.zOf(slots[i]) + (1 - t) * 46 + lift[i].value * _Yard._raise;
       if (t < 1) {
         canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, t));
       }
@@ -304,11 +315,11 @@ class _YardPainter extends CustomPainter {
   void _paintGround(Canvas canvas) {
     const l = _Yard._pitch * 3 - _Yard.gap, w = _Yard.width;
     Path slab(double grow) => _Yard._quad(
-          _Yard.iso(-grow, -grow, 0),
-          _Yard.iso(l + grow, -grow, 0),
-          _Yard.iso(l + grow, w + grow, 0),
-          _Yard.iso(-grow, w + grow, 0),
-        );
+      _Yard.iso(-grow, -grow, 0),
+      _Yard.iso(l + grow, -grow, 0),
+      _Yard.iso(l + grow, w + grow, 0),
+      _Yard.iso(-grow, w + grow, 0),
+    );
     canvas.drawPath(slab(18), Paint()..color = ground.withValues(alpha: 0.06));
     // Painted bay markings, and the shade under the stack.
     canvas.drawPath(
@@ -329,15 +340,17 @@ class _YardPainter extends CustomPainter {
   void _paintContainer(Canvas canvas, _Slot slot, double x, double z) {
     const l = _Yard.length, w = _Yard.width, h = _Yard.height;
     final paint = Freight.of(slot.project);
-    Color shade(double t) => Color.lerp(paint, const Color(0xFF0B1B1E), t)!;
-    final edge = Paint()
-      ..color = shade(0.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..strokeJoin = StrokeJoin.round;
-    final rib = Paint()
-      ..color = shade(0.2)
-      ..strokeWidth = 1.1;
+    Color shade(double t) => Color.lerp(paint, const Color(0xFF0E1116), t)!;
+    final edge =
+        Paint()
+          ..color = shade(0.5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.9
+          ..strokeJoin = StrokeJoin.round;
+    final rib =
+        Paint()
+          ..color = shade(0.2)
+          ..strokeWidth = 1.1;
 
     canvas
       ..drawPath(
@@ -356,9 +369,10 @@ class _YardPainter extends CustomPainter {
       );
     }
     // Doors: the centre seam and two lock rods.
-    final rod = Paint()
-      ..color = shade(0.5)
-      ..strokeWidth = 1;
+    final rod =
+        Paint()
+          ..color = shade(0.5)
+          ..strokeWidth = 1;
     for (final y in const [10.0, 22.0, 34.0]) {
       canvas.drawLine(
         _Yard.iso(x + l, y, z + (y == 22 ? 0 : 4)),
@@ -409,7 +423,12 @@ class _YardPainter extends CustomPainter {
       );
     // A plain patch behind the letters, the way real containers are marked.
     canvas.drawRect(
-      Rect.fromLTWH(-3, -painter.height / 2 - 3, painter.width + 6, painter.height + 6),
+      Rect.fromLTWH(
+        -3,
+        -painter.height / 2 - 3,
+        painter.width + 6,
+        painter.height + 6,
+      ),
       Paint()..color = paint,
     );
     painter.paint(canvas, Offset(0, -painter.height / 2));
@@ -419,11 +438,17 @@ class _YardPainter extends CustomPainter {
 
   void _paintCables(Canvas canvas, double x, double z) {
     const l = _Yard.length, w = _Yard.width, h = _Yard.height;
-    final cable = Paint()
-      ..color = ground.withValues(alpha: 0.55)
-      ..strokeWidth = 1.1;
+    final cable =
+        Paint()
+          ..color = ground.withValues(alpha: 0.55)
+          ..strokeWidth = 1.1;
     final hook = _Yard.iso(x + l / 2, w / 2, z + h + 44);
-    for (final (cx, cy) in const [(6.0, 4.0), (l - 6, 4.0), (6.0, w - 4), (l - 6, w - 4)]) {
+    for (final (cx, cy) in const [
+      (6.0, 4.0),
+      (l - 6, 4.0),
+      (6.0, w - 4),
+      (l - 6, w - 4),
+    ]) {
       canvas.drawLine(hook, _Yard.iso(x + cx, cy, z + h), cable);
     }
     canvas
@@ -432,7 +457,8 @@ class _YardPainter extends CustomPainter {
   }
 
   @override
-  SemanticsBuilderCallback get semanticsBuilder => (size) => [
+  SemanticsBuilderCallback get semanticsBuilder =>
+      (size) => [
         for (final s in slots)
           CustomPainterSemantics(
             rect: yard.rectOf(s),

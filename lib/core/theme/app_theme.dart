@@ -33,11 +33,15 @@ class Palette extends ThemeExtension<Palette> {
   final Color textMuted;
   final Color textFaint;
 
-  /// Primary buttons: petrol on light, pale on dark.
+  /// Primary buttons: ink on light, pale on dark.
   final Color primary;
   final Color onPrimary;
 
+  /// Ink for "you are here" marks, focus rings and key figures.
   final Color accent;
+
+  /// Hazard yellow: the one fill colour. Always carries dark text.
+  final Color highlight;
   final Color shipped;
   final Color progress;
   final Color docs;
@@ -61,6 +65,7 @@ class Palette extends ThemeExtension<Palette> {
     required this.primary,
     required this.onPrimary,
     required this.accent,
+    required this.highlight,
     required this.shipped,
     required this.progress,
     required this.docs,
@@ -70,75 +75,79 @@ class Palette extends ThemeExtension<Palette> {
 
   static const light = Palette(
     brightness: Brightness.light,
-    frame: Color(0xFF0F3A42),
-    page: Color(0xFFEFF5F4),
-    mist: Color(0xFFCDE3E0),
+    frame: Color(0xFFF2F2EF),
+    page: Color(0xFFFFFFFF),
+    mist: Color(0xFFF6F6F3),
     surface: Color(0xFFFFFFFF),
-    sunken: Color(0xFFE8F0EE),
-    hover: Color(0xFFE3EDEB),
-    selected: Color(0xFFD8E6E3),
-    border: Color(0xFFD3E0DD),
-    borderStrong: Color(0xFFB2C6C2),
-    text: Color(0xFF12201F),
-    textMuted: Color(0xFF3F4F4D),
-    textFaint: Color(0xFF556563),
-    primary: Color(0xFF0F3A42),
+    sunken: Color(0xFFF4F4F1),
+    hover: Color(0xFFEFEFEB),
+    selected: Color(0xFFE6E6E1),
+    border: Color(0xFFDEDED9),
+    borderStrong: Color(0xFF9A9A94),
+    text: Color(0xFF0A0A0A),
+    textMuted: Color(0xFF3D3D3A),
+    textFaint: Color(0xFF5E5E59),
+    primary: Color(0xFF0A0A0A),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFFDB5420),
-    shipped: Color(0xFF17885A),
-    progress: Color(0xFFB77A00),
-    docs: Color(0xFF6D55CF),
-    info: Color(0xFF2E6AB8),
-    danger: Color(0xFFC53030),
+    accent: Color(0xFF0A0A0A),
+    highlight: Color(0xFFFFD400),
+    shipped: Color(0xFF1E7F4F),
+    progress: Color(0xFFA96F00),
+    docs: Color(0xFF8E3D76),
+    info: Color(0xFF2B5FA8),
+    danger: Color(0xFFBF2F2F),
   );
 
-  /// The sidebar and other petrol blocks while the light theme is on. Widgets
-  /// inside read it as their palette, so nothing needs a special case.
+  /// The sidebar and other frame-coloured blocks while the light theme is
+  /// on: paper grey, with the selected row in hazard yellow. Widgets inside
+  /// read it as their palette, so nothing needs a special case.
   static const rail = Palette(
-    brightness: Brightness.dark,
-    frame: Color(0xFF0F3A42),
-    page: Color(0xFF0F3A42),
-    mist: Color(0xFF0F3A42),
-    surface: Color(0xFF174A53),
-    sunken: Color(0xFF0C3138),
-    hover: Color(0xFF174A53),
-    selected: Color(0xFF1F5963),
-    border: Color(0xFF2A616B),
-    borderStrong: Color(0xFF4A838C),
-    text: Color(0xFFEDF5F3),
-    textMuted: Color(0xFFC6DAD8),
-    textFaint: Color(0xFFB2CCCA),
-    primary: Color(0xFFEDF5F3),
-    onPrimary: Color(0xFF0F3A42),
-    accent: Color(0xFFFF8A52),
-    shipped: Color(0xFF52D39B),
-    progress: Color(0xFFF2BE55),
-    docs: Color(0xFFB9A9FF),
-    info: Color(0xFF8FBBFF),
-    danger: Color(0xFFFF9A91),
+    brightness: Brightness.light,
+    frame: Color(0xFFF2F2EF),
+    page: Color(0xFFF2F2EF),
+    mist: Color(0xFFF2F2EF),
+    surface: Color(0xFFFFFFFF),
+    sunken: Color(0xFFE8E8E4),
+    hover: Color(0xFFE8E8E4),
+    selected: Color(0xFFFFD400),
+    border: Color(0xFFD6D6D0),
+    borderStrong: Color(0xFF9A9A94),
+    text: Color(0xFF0A0A0A),
+    textMuted: Color(0xFF3D3D3A),
+    textFaint: Color(0xFF55554F),
+    primary: Color(0xFF0A0A0A),
+    onPrimary: Color(0xFFFFFFFF),
+    accent: Color(0xFF0A0A0A),
+    highlight: Color(0xFFFFD400),
+    shipped: Color(0xFF1E7F4F),
+    progress: Color(0xFFA96F00),
+    docs: Color(0xFF8E3D76),
+    info: Color(0xFF2B5FA8),
+    danger: Color(0xFFBF2F2F),
   );
 
   static const dark = Palette(
     brightness: Brightness.dark,
-    frame: Color(0xFF081517),
-    page: Color(0xFF0C1C1F),
-    mist: Color(0xFF12353B),
-    surface: Color(0xFF122629),
-    sunken: Color(0xFF183034),
-    hover: Color(0xFF17302F),
-    selected: Color(0xFF1F3D42),
-    border: Color(0xFF22393D),
-    borderStrong: Color(0xFF3A575C),
-    text: Color(0xFFE8F1EF),
-    textMuted: Color(0xFFACC1BF),
-    textFaint: Color(0xFF95ACAA),
-    primary: Color(0xFFE8F1EF),
-    onPrimary: Color(0xFF0C1C1F),
-    accent: Color(0xFFFF7F45),
-    shipped: Color(0xFF3CCB86),
-    progress: Color(0xFFEDB23B),
-    docs: Color(0xFF9F8AF2),
-    info: Color(0xFF7FB0FF),
+    frame: Color(0xFF0A0A0A),
+    page: Color(0xFF111111),
+    mist: Color(0xFF161616),
+    surface: Color(0xFF171717),
+    sunken: Color(0xFF1E1E1E),
+    hover: Color(0xFF1C1C1C),
+    selected: Color(0xFF262626),
+    border: Color(0xFF2A2A2A),
+    borderStrong: Color(0xFF4A4A4A),
+    text: Color(0xFFF2F2F0),
+    textMuted: Color(0xFFB5B5B0),
+    textFaint: Color(0xFF9A9A95),
+    primary: Color(0xFFF2F2F0),
+    onPrimary: Color(0xFF111111),
+    accent: Color(0xFFFFD60A),
+    highlight: Color(0xFFFFD60A),
+    shipped: Color(0xFF45C587),
+    progress: Color(0xFFE8B040),
+    docs: Color(0xFFD48FC0),
+    info: Color(0xFF82AEF5),
     danger: Color(0xFFFF7B73),
   );
 
@@ -168,7 +177,7 @@ extension PaletteContext on BuildContext {
 class AppText {
   static TextStyle display({
     double size = 40,
-    FontWeight weight = FontWeight.w700,
+    FontWeight weight = FontWeight.w600,
     Color? color,
     double height = 1.05,
     double letterSpacing = -1,
@@ -240,7 +249,7 @@ class AppTheme {
   static final ThemeData dark = _build(Palette.dark);
   static final ThemeData _rail = _build(Palette.rail);
 
-  /// Theme for petrol blocks: [Palette.rail] on the light theme. The dark
+  /// Theme for ink blocks: [Palette.rail] on the light theme. The dark
   /// theme is already dark, so it keeps its own.
   static ThemeData railOf(BuildContext context) =>
       context.palette.isDark ? Theme.of(context) : _rail;
@@ -250,7 +259,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: p.brightness,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: p.accent,
+        seedColor: p.highlight,
         brightness: p.brightness,
       ).copyWith(
         primary: p.primary,
@@ -367,7 +376,7 @@ class AppTheme {
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: p.accent,
-        selectionColor: p.accent.withValues(alpha: 0.25),
+        selectionColor: p.highlight.withValues(alpha: 0.5),
       ),
       tooltipTheme: TooltipThemeData(
         waitDuration: const Duration(milliseconds: 350),

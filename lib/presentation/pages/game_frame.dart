@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 
@@ -40,7 +41,7 @@ class GameFrame extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: () =>
                       context.canPop() ? context.pop() : context.go('/'),
-                  icon: const Icon(Icons.arrow_back, size: 16),
+                  icon: const Icon(LucideIcons.arrowLeft, size: 16),
                   label: const Text('Back to the portfolio'),
                 ),
               ),
@@ -80,7 +81,7 @@ class GameFrame extends StatelessWidget {
                           IconButton(
                             onPressed: onRestart,
                             tooltip: 'Start again',
-                            icon: const Icon(Icons.refresh),
+                            icon: const Icon(LucideIcons.rotateCcw),
                           ),
                         ],
                       ),

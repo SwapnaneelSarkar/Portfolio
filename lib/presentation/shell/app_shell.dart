@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -156,7 +157,7 @@ class _AppShellState extends State<AppShell> {
       Command(
         group: 'Actions',
         label: 'Copy email address',
-        icon: Icons.content_copy,
+        icon: LucideIcons.copy,
         hint: profile.email,
         keywords: 'mail contact',
         run: () => copyEmail(context),
@@ -164,7 +165,7 @@ class _AppShellState extends State<AppShell> {
       const Command(
         group: 'Actions',
         label: 'Download resume (PDF)',
-        icon: Icons.file_download_outlined,
+        icon: LucideIcons.download,
         hint: 'New tab',
         keywords: 'cv pdf',
         run: openResume,
@@ -187,7 +188,7 @@ class _AppShellState extends State<AppShell> {
       Command(
         group: 'Actions',
         label: dark ? 'Switch to light theme' : 'Switch to dark theme',
-        icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+        icon: dark ? LucideIcons.sun : LucideIcons.moon,
         keywords: 'theme mode appearance',
         run: () => context
             .read<ThemeCubit>()
@@ -200,7 +201,7 @@ class _AppShellState extends State<AppShell> {
         Command(
           group: 'Projects',
           label: project.title,
-          icon: Icons.inventory_2_outlined,
+          icon: LucideIcons.package,
           hint: project.period,
           keywords: '${project.description} ${project.technologies.join(' ')}',
           run: () => showProjectSheet(context, project),
@@ -209,7 +210,7 @@ class _AppShellState extends State<AppShell> {
         Command(
           group: 'Case studies',
           label: study.title,
-          icon: Icons.description_outlined,
+          icon: LucideIcons.fileText,
           hint: 'Case study',
           keywords: '${study.subtitle} ${study.tags.join(' ')}',
           run: () => _navigate('/case-studies/${study.slug}'),
@@ -326,7 +327,7 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       key: _scaffoldKey,
-      // The petrol top bar runs up under the status bar.
+      // The ink top bar runs up under the status bar.
       backgroundColor: p.frame,
       drawer: Drawer(
         width: 280,

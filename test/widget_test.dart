@@ -44,10 +44,10 @@ void main() {
   for (final (name, p) in [
     ('light', Palette.light),
     ('dark', Palette.dark),
-    ('petrol', Palette.rail),
+    ('ink', Palette.rail),
   ]) {
     test('$name theme text is readable on every surface', () {
-      // The light theme's frame is petrol and uses the rail palette.
+      // The light theme's frame is ink and uses the rail palette.
       final grounds = [
         p.page,
         p.surface,
@@ -65,7 +65,7 @@ void main() {
     });
   }
 
-  // Status badges never sit inside the petrol blocks.
+  // Status badges never sit inside the ink blocks.
   for (final (name, p) in [('light', Palette.light), ('dark', Palette.dark)]) {
     test('$name theme badge labels are readable on their own tint', () {
       for (final c in [p.shipped, p.progress, p.accent, p.info]) {

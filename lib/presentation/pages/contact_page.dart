@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
@@ -148,7 +149,7 @@ class _ContactPageState extends State<ContactPage> {
       color: p.sunken,
       child: Row(
         children: [
-          Icon(Icons.edit_outlined, size: 15, color: p.textMuted),
+          Icon(LucideIcons.pencil, size: 15, color: p.textMuted),
           const SizedBox(width: 10),
           Text(
             _isSubmitted ? 'Message sent' : 'New message',
@@ -372,7 +373,7 @@ class _ContactPageState extends State<ContactPage> {
                                     color: p.onPrimary,
                                   ),
                                 )
-                              : const Icon(Icons.send_outlined, size: 15),
+                              : const Icon(LucideIcons.send, size: 15),
                           label: Text(_isSubmitting ? 'Sending…' : 'Send message'),
                         ),
                         if (!AppLayout.isMobile(context)) ...[
@@ -499,18 +500,18 @@ class _Side extends StatelessWidget {
             children: [
               heading('Other ways to reach me'),
               line(
-                Icons.mail_outline,
+                LucideIcons.mail,
                 profile.email,
                 () => openExternal('mailto:${profile.email}'),
                 trailing: IconButton(
                   onPressed: () => copyEmail(context),
                   tooltip: 'Copy email address',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.content_copy, size: 14),
+                  icon: const Icon(LucideIcons.copy, size: 14),
                 ),
               ),
               line(
-                Icons.phone_outlined,
+                LucideIcons.phone,
                 profile.phone,
                 () => openExternal('tel:${profile.phone.replaceAll(' ', '')}'),
               ),
@@ -519,12 +520,12 @@ class _Side extends StatelessWidget {
                 'LinkedIn',
                 () => openExternal(profile.linkedInUrl),
               ),
-              line(Icons.place_outlined, profile.location, null),
+              line(LucideIcons.mapPin, profile.location, null),
               SizedBox(
                 height: 34,
                 child: Row(
                   children: [
-                    Icon(Icons.schedule_outlined, size: 15, color: p.textMuted),
+                    Icon(LucideIcons.clock, size: 15, color: p.textMuted),
                     const SizedBox(width: 6),
                     RepaintBoundary(
                       child: LiveClock(
@@ -583,7 +584,7 @@ class _Side extends StatelessWidget {
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 onPressed: openResume,
-                icon: const Icon(Icons.file_download_outlined, size: 16),
+                icon: const Icon(LucideIcons.download, size: 16),
                 label: const Text('Download resume'),
               ),
             ],

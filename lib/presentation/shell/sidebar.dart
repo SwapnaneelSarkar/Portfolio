@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
@@ -65,7 +66,7 @@ class Sidebar extends StatelessWidget {
                 ),
               const _GroupLabel('Links'),
               const _NavTile(
-                icon: Icons.file_download_outlined,
+                icon: LucideIcons.download,
                 label: 'Resume (PDF)',
                 external: true,
                 onTap: openResume,
@@ -195,7 +196,7 @@ class _SearchField extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.search, size: 16, color: p.textFaint),
+            Icon(LucideIcons.search, size: 16, color: p.textFaint),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -320,7 +321,7 @@ class _NavTile extends StatelessWidget {
                         style: AppText.mono(size: 12, color: p.textFaint),
                       ),
                     if (external)
-                      Icon(Icons.north_east, size: 13, color: p.textFaint),
+                      Icon(LucideIcons.arrowUpRight, size: 13, color: p.textFaint),
                   ],
                 ),
               ),
@@ -392,7 +393,7 @@ class ThemeSwitchTile extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+              dark ? LucideIcons.moon : LucideIcons.sun,
               size: 16,
               color: p.textMuted,
             ),

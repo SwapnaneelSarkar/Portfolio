@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/motion.dart';
@@ -100,7 +101,7 @@ class _ExperiencePageState extends State<ExperiencePage> {
           trailing: TextButton.icon(
             onPressed: _toggleAll,
             icon: Icon(
-              _allOpen ? Icons.unfold_less : Icons.unfold_more,
+              _allOpen ? LucideIcons.chevronsDownUp : LucideIcons.chevronsUpDown,
               size: 16,
             ),
             label: Text(_allOpen ? 'Collapse all' : 'Expand all'),
@@ -179,7 +180,7 @@ class _RoleCard extends StatelessWidget {
       duration: AppMotion.base,
       curve: AppMotion.enter,
       turns: expanded ? 0.5 : 0,
-      child: Icon(Icons.expand_more, size: 18, color: p.textFaint),
+      child: Icon(LucideIcons.chevronDown, size: 18, color: p.textFaint),
     );
 
     final header = Pressable(
@@ -324,7 +325,7 @@ class _RoleCard extends StatelessWidget {
                   expanded
                       ? 'Hide highlights'
                       : 'Show $count highlight${count == 1 ? '' : 's'}',
-                  icon: expanded ? Icons.remove : Icons.add,
+                  icon: expanded ? LucideIcons.minus : LucideIcons.plus,
                   onTap: onToggle,
                 ),
                 SizedBox(height: expanded ? 6 : inset - 4),

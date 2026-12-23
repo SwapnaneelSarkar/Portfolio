@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/presentation/pages/game_frame.dart';
@@ -17,14 +18,14 @@ class MemoryGamePage extends StatefulWidget {
 
 class _MemoryGamePageState extends State<MemoryGamePage> {
   static const _faces = [
-    (Icons.factory_outlined, 'Factory'),
-    (Icons.warehouse_outlined, 'Warehouse'),
-    (Icons.local_shipping_outlined, 'Truck'),
-    (Icons.inventory_2_outlined, 'Parcel'),
-    (Icons.receipt_long_outlined, 'Purchase order'),
-    (Icons.qr_code_2, 'Label'),
-    (Icons.handshake_outlined, 'Supplier'),
-    (Icons.storefront_outlined, 'Shop'),
+    (LucideIcons.factory, 'Factory'),
+    (LucideIcons.warehouse, 'Warehouse'),
+    (LucideIcons.truck, 'Truck'),
+    (LucideIcons.package, 'Parcel'),
+    (LucideIcons.receiptText, 'Purchase order'),
+    (LucideIcons.qrCode, 'Label'),
+    (LucideIcons.handshake, 'Supplier'),
+    (LucideIcons.store, 'Shop'),
   ];
 
   late List<int> _cards;

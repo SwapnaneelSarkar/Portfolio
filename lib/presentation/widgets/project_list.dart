@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/freight.dart';
 import 'package:portfolio/core/theme/motion.dart';
@@ -76,7 +77,7 @@ class ProjectList extends StatelessWidget {
                   color: s.hovered ? p.sunken : p.sunken.withValues(alpha: 0),
                   child: Row(
                     children: [
-                      Icon(Icons.add, size: 16, color: p.textFaint),
+                      Icon(LucideIcons.plus, size: 16, color: p.textFaint),
                       const SizedBox(width: 8),
                       Text(
                         '$hidden more shipped',

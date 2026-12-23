@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:portfolio/assets.dart';
@@ -58,7 +59,7 @@ IconData projectLinkIcon(String url) {
   if (url.contains('apps.apple.com')) return FontAwesomeIcons.appStoreIos;
   if (url.contains('play.google.com')) return FontAwesomeIcons.googlePlay;
   if (url.contains('github.com')) return FontAwesomeIcons.github;
-  return Icons.language;
+  return LucideIcons.globe;
 }
 
 String hostOf(String url) {

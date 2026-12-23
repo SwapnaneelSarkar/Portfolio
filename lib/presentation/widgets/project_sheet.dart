@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/freight.dart';
@@ -94,7 +95,7 @@ class _ProjectDetail extends StatelessWidget {
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             tooltip: 'Close',
-            icon: const Icon(Icons.close),
+            icon: const Icon(LucideIcons.x),
           ),
         ],
       ),

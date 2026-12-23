@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:portfolio/data/portfolio_content.dart';
 
 class NavItem {
@@ -29,19 +30,19 @@ class Nav {
     label: 'Overview',
     shortLabel: 'Home',
     route: '/',
-    icon: Icons.space_dashboard_outlined,
+    icon: LucideIcons.layoutDashboard,
     shortcut: 'H',
   );
   static const contact = NavItem(
     label: 'Contact',
     route: '/contact',
-    icon: Icons.mail_outline,
+    icon: LucideIcons.mail,
     shortcut: 'C',
   );
   static final projects = NavItem(
     label: 'Projects',
     route: '/projects',
-    icon: Icons.inventory_2_outlined,
+    icon: LucideIcons.package,
     shortcut: 'P',
     count: PortfolioContent.projects.length + 1,
   );
@@ -49,21 +50,21 @@ class Nav {
     label: 'Case studies',
     shortLabel: 'Studies',
     route: '/case-studies',
-    icon: Icons.description_outlined,
+    icon: LucideIcons.fileText,
     shortcut: 'S',
     count: PortfolioContent.caseStudies.length,
   );
   static final experience = NavItem(
     label: 'Experience',
     route: '/experience',
-    icon: Icons.view_timeline_outlined,
+    icon: LucideIcons.chartGantt,
     shortcut: 'E',
     count: PortfolioContent.experiences.length,
   );
   static final education = NavItem(
     label: 'Education',
     route: '/education',
-    icon: Icons.school_outlined,
+    icon: LucideIcons.graduationCap,
     shortcut: 'D',
     count: PortfolioContent.education.length,
   );

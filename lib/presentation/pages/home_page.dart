@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:portfolio/core/theme/app_theme.dart';
 import 'package:portfolio/core/theme/motion.dart';
 import 'package:portfolio/data/portfolio_content.dart';
+import 'package:portfolio/presentation/widgets/effects.dart';
 import 'package:portfolio/presentation/ui/actions.dart';
 import 'package:portfolio/presentation/ui/page_body.dart';
 import 'package:portfolio/presentation/ui/primitives.dart';
@@ -54,7 +56,8 @@ class HomePage extends StatelessWidget {
         gap,
         SectionTitle(
           PortfolioContent.flagship.title,
-          description: 'The lead project: an AI layer over an existing ERP, '
+          description:
+              'The lead project: an AI layer over an existing ERP, '
               'with a person in control.',
         ),
         const FlagshipPanel(),
@@ -62,19 +65,19 @@ class HomePage extends StatelessWidget {
         SectionTitle(
           'Experience',
           count: '${roles.length} roles',
-          description: 'From Flutter engineering to product management. '
+          description:
+              'From Flutter engineering to product management. '
               'Select a role for the details.',
           actionLabel: mobile ? null : 'Full experience',
           onAction: () => context.go('/experience'),
         ),
-        CareerRoadmap(
-          onSelect: (i) => context.go('/experience?role=$i'),
-        ),
+        CareerRoadmap(onSelect: (i) => context.go('/experience?role=$i')),
         gap,
         SectionTitle(
           'Shipped products',
           count: '${projects.length}',
-          description: 'Built from zero, from AI voice agents to quick commerce.',
+          description:
+              'Built from zero, from AI voice agents to quick commerce.',
           actionLabel: mobile ? null : 'All projects',
           onAction: () => context.go('/projects'),
         ),
@@ -96,7 +99,8 @@ class HomePage extends StatelessWidget {
         gap,
         const SectionTitle(
           'Where I\'ve shipped',
-          description: 'Most PMs my age have shipped a to-do app. '
+          description:
+              'Most PMs my age have shipped a to-do app. '
               'I\'ve shipped procurement systems.',
         ),
         const _Domains(),
@@ -218,7 +222,7 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Avatar(size: mobile ? 56 : 68, radius: mobile ? 14 : 16),
+        ParticlePortrait(size: mobile ? 88 : 112, radius: mobile ? 16 : 20),
         SizedBox(height: mobile ? 16 : 20),
         facts,
         const SizedBox(height: 12),
@@ -228,7 +232,7 @@ class _Header extends StatelessWidget {
             profile.name,
             style: AppText.display(
               size: mobile ? 38 : 54,
-              weight: FontWeight.w700,
+              weight: FontWeight.w600,
               color: p.text,
               letterSpacing: mobile ? -1 : -1.8,
             ),
@@ -261,13 +265,16 @@ class _Header extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton(
-              onPressed: () => context.go('/contact'),
-              child: const Text('Contact me'),
+            VenomButton(
+              color: p.primary,
+              child: FilledButton(
+                onPressed: () => context.go('/contact'),
+                child: const Text('Contact me'),
+              ),
             ),
             OutlinedButton.icon(
               onPressed: openResume,
-              icon: const Icon(Icons.file_download_outlined, size: 16),
+              icon: const Icon(LucideIcons.download, size: 16),
               label: const Text('Download resume'),
             ),
           ],
@@ -288,8 +295,18 @@ class _Summary extends StatelessWidget {
     final span = RoleSpan.of(current, DateTime.now());
     const metrics = PortfolioContent.impactMetrics;
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June', 'July',
-      'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
 
     return Column(
@@ -402,12 +419,12 @@ class _Properties extends StatelessWidget {
     final showProfiles = !AppLayout.hasSidebar(context);
 
     Widget heading(String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            text,
-            style: AppText.ui(size: 13, weight: FontWeight.w600, color: p.text),
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: AppText.ui(size: 13, weight: FontWeight.w600, color: p.text),
+      ),
+    );
 
     final facts = <Widget>[
       PropertyRow(
@@ -479,22 +496,20 @@ class _Properties extends StatelessWidget {
         ),
       ],
       _LinkLine(
-        icon: Icons.mail_outline,
+        icon: LucideIcons.mail,
         label: profile.email,
         onTap: () => openExternal('mailto:${profile.email}'),
         trailing: IconButton(
           onPressed: () => copyEmail(context),
           tooltip: 'Copy email address',
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.content_copy, size: 14),
+          icon: const Icon(LucideIcons.copy, size: 14),
         ),
       ),
       _LinkLine(
-        icon: Icons.phone_outlined,
+        icon: LucideIcons.phone,
         label: profile.phone,
-        onTap: () => openExternal(
-          'tel:${profile.phone.replaceAll(' ', '')}',
-        ),
+        onTap: () => openExternal('tel:${profile.phone.replaceAll(' ', '')}'),
       ),
     ];
 
@@ -532,9 +547,9 @@ class _Columns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget column(Iterable<Widget> rows) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: rows.toList(),
-        );
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows.toList(),
+    );
     if (!split) return column(children);
     final half = (children.length / 2).ceil();
     return Row(
@@ -707,10 +722,7 @@ class _Workflow extends StatelessWidget {
             style: AppText.ui(size: 15, weight: FontWeight.w600, color: p.text),
           ),
           const SizedBox(height: 4),
-          Text(
-            detail,
-            style: AppText.ui(size: 15, color: p.text, height: 1.6),
-          ),
+          Text(detail, style: AppText.ui(size: 15, color: p.text, height: 1.6)),
           const SizedBox(height: 8),
           Text(
             example,
@@ -769,9 +781,10 @@ class _Workflow extends StatelessWidget {
                     StatusIcon(_steps[i].$1, size: 16),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: i < _steps.length - 1
-                          ? Container(height: 1, color: p.borderStrong)
-                          : const SizedBox(),
+                      child:
+                          i < _steps.length - 1
+                              ? Container(height: 1, color: p.borderStrong)
+                              : const SizedBox(),
                     ),
                     const SizedBox(width: 8),
                   ],
@@ -813,8 +826,8 @@ class _ContactPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      // Orange needs dark ink in both themes.
-      Theme(data: AppTheme.light, child: Builder(builder: _build));
+  // Hazard yellow needs dark ink in both themes.
+  Theme(data: AppTheme.light, child: Builder(builder: _build));
 
   Widget _build(BuildContext context) {
     final p = context.palette;
@@ -822,7 +835,7 @@ class _ContactPrompt extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(mobile ? 20 : 32),
       decoration: BoxDecoration(
-        color: const Color(0xFFF08A55),
+        color: p.highlight,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -857,7 +870,7 @@ class _ContactPrompt extends StatelessWidget {
               ),
               OutlinedButton.icon(
                 onPressed: () => copyEmail(context),
-                icon: const Icon(Icons.content_copy, size: 15),
+                icon: const Icon(LucideIcons.copy, size: 15),
                 label: const Text('Copy email address'),
               ),
             ],
